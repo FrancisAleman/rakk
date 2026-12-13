@@ -9,9 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Rakk">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{
   --iron:#12151A; --surface:#1B1F27; --surface-2:#232833; --line:#2E3542;
@@ -848,6 +849,46 @@ body.timing{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .sum-grid{grid-template-columns:repeat(2,1fr)}
 @media (min-width:520px){.sum-grid{grid-template-columns:repeat(4,1fr)}}
 @media (min-width:900px){.wrap{max-width:820px;padding-left:148px;padding-right:32px}}
+
+/* ---------- catalog photos ---------- */
+.fx-photos{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
+.fx-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--radius);background:#fff;display:block}
+.fx-photos img:only-child{grid-column:1/-1}
+
+/* ---------- exercise history ---------- */
+.hist{margin-top:16px;display:flex;flex-direction:column}
+.hist-row{display:grid;grid-template-columns:minmax(92px,auto) 1fr auto;gap:12px;align-items:center;
+  padding:11px 0;border-top:1px solid var(--line)}
+.hist-row:first-child{border-top:0}
+.hist-d b{display:block;font-weight:500;font-size:13.5px;color:var(--bone)}
+.hist-d span{font-size:12px;color:var(--muted)}
+.hist-s{display:flex;flex-wrap:wrap;gap:4px 10px;font-family:"IBM Plex Mono",monospace;font-size:13px;color:#C2C8D2}
+.hist-s em{font-style:normal;color:var(--dim);font-size:11.5px;align-self:center}
+.hist-e{text-align:right;font-family:"IBM Plex Mono",monospace;font-size:15px;color:var(--bone)}
+.hist-e span{display:block;font-family:"IBM Plex Sans",sans-serif;font-size:11px;color:var(--muted)}
+
+/* ---------- install guide ---------- */
+.install{margin:16px 0 4px;padding:14px 15px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.install b{font-weight:600}
+.install p{font-size:13.5px;color:#C2C8D2;margin-top:6px;line-height:1.5}
+.install p .ic{width:15px;height:15px;vertical-align:-2px;stroke:currentColor;fill:none;stroke-width:2}
+.install p.warn{color:#E8D49A}
+.install-act{display:flex;gap:8px;margin-top:12px}
+
+/* ---------- weekly sets per muscle ---------- */
+.vol-head{margin-top:14px}
+.vbars{margin-top:8px}
+.vrow{display:grid;grid-template-columns:86px 1fr 74px;align-items:center;gap:10px;min-height:24px}
+.vname{font-size:12.5px;color:#C2C8D2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vtrack{position:relative;height:12px}
+.vband{position:absolute;top:-6px;bottom:-6px;background:rgba(233,231,225,.035);
+  border-left:1px dashed #3C4557;border-right:1px dashed #3C4557}
+.vbar{position:absolute;left:0;top:2px;height:8px;border-radius:0 4px 4px 0;background:var(--bone)}
+.vval{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--bone)}
+.vval em{font-style:normal;font-family:"IBM Plex Sans",sans-serif;font-size:10.5px;color:var(--muted);margin-left:5px}
+.vscale{min-height:18px}
+.vscale b{position:absolute;top:-2px;transform:translateX(-50%);font-weight:400;
+  font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -933,6 +974,16 @@ body.timing{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
     <div class="chart-head"><select id="lift-pick" aria-label="Choose a lift"></select></div>
     <div class="chart-box" id="lift-chart"></div>
     <div class="readout" id="lift-stats"></div>
+
+    <h3 style="font-size:24px;margin-top:34px">Sets per muscle</h3>
+    <p class="lede">Hard sets each muscle got in a week. The muscle a lift mainly trains counts a full set, a helper muscle counts half. The shaded band is 10 to 20 a week, where most people grow best.</p>
+    <div class="cal-head vol-head">
+      <button class="cal-nav" id="vol-prev" aria-label="Previous week">&#8249;</button>
+      <div class="cal-month" id="vol-week"></div>
+      <button class="cal-nav" id="vol-next" aria-label="Next week">&#8250;</button>
+    </div>
+    <div id="vol-chart"></div>
+    <div class="readout" id="vol-sum"></div>
 
     <h3 style="font-size:24px;margin-top:34px">Bodyweight</h3>
     <p class="lede">Weigh in at the same time each day. The heavy line is the 7-day average — that's the one that tells the truth.</p>
@@ -1537,6 +1588,110 @@ const LIB={
 };
 
 /* ==========================================================
+   EXTENDED CATALOG — free-exercise-db (public domain)
+   The curated library above stays the default everywhere.
+   The catalog adds hundreds more movements, reachable only
+   through search. A catalog exercise joins LIB (key "fx:<id>")
+   the moment it's used, and its definition is cached locally
+   so logged history still renders offline and if the catalog
+   file ever fails to load.
+   ========================================================== */
+const FX_IMG="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/";
+const FX_DEFS_KEY="ls:v5:fxdefs";
+let FX=null;            /* id -> raw catalog entry, once data/exercises.json loads */
+let FX_STATE="idle";    /* idle | loading | ready | failed */
+const isFx=k=>typeof k==="string"&&k.indexOf("fx:")===0;
+function fxCue(e){
+  const eq=e.eq&&e.eq!=="other"?e.eq.replace(/^./,c=>c.toUpperCase()):"";
+  return[eq,e.lv,"from the open exercise catalog"].filter(Boolean).join(" · ");
+}
+function fxToLib(e){
+  const o={n:e.n,p:e.p,c:fxCue(e),h:[],fx:e.id,mp:e.mp||[],ms:e.ms||[],ins:e.h||[],img:e.img||[]};
+  if(e.bar)o.bar=true;if(e.barW)o.barW=e.barW;if(e.f)o.f=e.f;
+  return o;
+}
+function readFxDefs(){try{return JSON.parse(localStorage.getItem(FX_DEFS_KEY)||"{}");}catch(e){return{};}}
+function ensureFx(key){
+  if(LIB[key])return true;
+  if(!isFx(key))return false;
+  const id=key.slice(3);
+  const raw=(FX&&FX[id])||readFxDefs()[id];
+  if(!raw||!PATTERNS[raw.p])return false;
+  LIB[key]=fxToLib(raw);
+  const defs=readFxDefs();
+  if(!defs[id]){defs[id]=raw;try{localStorage.setItem(FX_DEFS_KEY,JSON.stringify(defs));}catch(e){}}
+  return true;
+}
+/* register every catalog exercise the data refers to; returns how many were new */
+function registerUsedFx(){
+  const keys=new Set();
+  live(D.custom).forEach(r=>keys.add(r.exercise_key));
+  live(D.swaps).forEach(r=>keys.add(r.exercise_key));
+  live(D.sets).forEach(r=>keys.add(r.exercise_key));
+  let added=0;
+  keys.forEach(k=>{if(isFx(k)&&!LIB[k]&&ensureFx(k))added++;});
+  return added;
+}
+async function loadCatalog(){
+  if(FX_STATE==="loading"||FX_STATE==="ready")return;
+  FX_STATE="loading";
+  try{
+    const r=await fetch("data/exercises.json");
+    if(!r.ok)throw new Error(r.status);
+    const j=await r.json();
+    FX={};(j.exercises||[]).forEach(e=>{if(PATTERNS[e.p])FX[e.id]=e;});
+    FX_STATE="ready";
+    /* data synced from another device can reference exercises this one
+       hasn't cached yet; now that the catalog is here, draw them */
+    if(registerUsedFx())rerenderAll();
+    else{const lc=document.getElementById("lib-count");if(lc)lc.textContent=movementCount();}
+  }catch(e){FX_STATE="failed";}
+}
+function movementCount(){
+  const extra=FX?Object.keys(FX).filter(id=>!LIB["fx:"+id]).length:0;
+  return Object.keys(LIB).length+extra;
+}
+/* catalog matches not already in LIB, every search word must appear */
+function catalogHits(filter,limit){
+  if(!FX)return[];
+  const words=filter.toLowerCase().split(/\s+/).filter(Boolean);
+  if(!words.length)return[];
+  const out=[];
+  for(const id in FX){
+    if(LIB["fx:"+id])continue;
+    const e=FX[id],hay=(e.n+" "+e.eq+" "+(PATTERNS[e.p]?PATTERNS[e.p].label:"")).toLowerCase();
+    if(words.every(w=>hay.includes(w)))out.push(id);
+  }
+  out.sort((a,b)=>{const f=words[0],an=FX[a].n.toLowerCase(),bn=FX[b].n.toLowerCase();
+    return(an.startsWith(f)?0:1)-(bn.startsWith(f)?0:1)||an.length-bn.length;});
+  return out.slice(0,limit||40);
+}
+function catalogOpt(id,onPick){
+  const e=FX[id],b=document.createElement("button");b.className="opt";
+  const badges=[`<span class="badge other">${esc(PATTERNS[e.p].label)}</span>`]
+    .concat((e.f||[]).map(()=>'<span class="badge risk">Spine load</span>')).join("");
+  b.innerHTML=`<div class="on">${esc(e.n)}${badges}</div><div class="oc">${esc(fxCue(e))}</div>`;
+  b.onclick=()=>{if(ensureFx("fx:"+id))onPick("fx:"+id);};
+  return b;
+}
+function catalogNote(list){
+  if(FX_STATE==="ready")return;
+  const d=document.createElement("div");d.className="opt-empty";
+  d.textContent=FX_STATE==="failed"
+    ?"The extended catalog couldn't load. It needs a connection the first time, then it works offline."
+    :"Loading the extended catalog…";
+  list.appendChild(d);
+}
+/* muscles an exercise trains: catalog entries carry their own, the curated
+   library inherits them from its movement pattern */
+function musclesFor(id){
+  const e=LIB[id];if(!e)return{prim:[],sec:[]};
+  if(e.mp)return{prim:e.mp,sec:e.ms||[]};
+  const pt=PATTERNS[e.p]||{prim:[],sec:[]};return{prim:pt.prim,sec:pt.sec};
+}
+
+
+/* ==========================================================
    PROGRAMMES
    ========================================================== */
 const CORE_DAY={name:"Core",type:"core",core:true,note:"Optional standalone session. 15–20 minutes, any rest day.",ex:[
@@ -1911,6 +2066,7 @@ function adoptRemote(R){
   rerenderAll();
 }
 function rerenderAll(){
+  registerUsedFx();
   S._logCache=null;S._calCache=null;
   if(!D.profile)D.profile=blankProfile();
   if(!PROGRAMS[D.profile.program_key])D.profile.program_key="advanced";
@@ -2355,7 +2511,7 @@ function render(){
   btn.style.display=avail.length?"":"none";
   document.getElementById("focus-hint").textContent=
     days()[S.day].core?"":`${avail.length} option${avail.length>1?"s":""} for ${days()[S.day].name}`;
-  document.getElementById("lib-count").textContent=Object.keys(LIB).length;
+  document.getElementById("lib-count").textContent=movementCount();
 
   const hc=hiddenCount(S.day),bar=document.getElementById("hidden-bar");
   bar.classList.toggle("on",hc>0);
@@ -2410,6 +2566,10 @@ function exerciseEl(sl,i){
     wuBtn=document.createElement("button");wuBtn.className="mini";
     wuBtn.textContent="Warm-up sets";wuBtn.setAttribute("aria-expanded","false");
     tools.appendChild(wuBtn);
+  }
+  if(last){
+    const hBtn=document.createElement("button");hBtn.className="mini";hBtn.textContent="History";
+    hBtn.onclick=()=>openHistory(id);tools.appendChild(hBtn);
   }
   const rmBtn=document.createElement("button");
   rmBtn.className="mini danger";rmBtn.textContent="Remove";
@@ -2530,6 +2690,18 @@ function progressionNudge(sl,id,last){
 
 function howToHTML(id){
   const ex=LIB[id],pat=PATTERNS[ex.p];
+  if(ex.fx){
+    const q2=encodeURIComponent(ex.n+" proper form tutorial");
+    const photos=ex.img.slice(0,2).map((src,k)=>
+      `<img src="${FX_IMG+esc(src)}" alt="${esc(ex.n)}, ${k?"end":"start"} position" loading="lazy" onerror="this.remove()">`).join("");
+    return `<div class="how-body">
+      ${photos?`<div class="fx-photos">${photos}</div>`:""}
+      ${muscleMap(ex.mp,ex.ms)}
+      ${ex.ins.length?`<h5>How to do it</h5><ol>${ex.ins.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:""}
+      <a class="demo-link" href="https://www.youtube.com/results?search_query=${q2}" target="_blank" rel="noopener">Watch a demo on YouTube \u2197</a>
+      <p class="how-note">Photos and steps come from the public-domain free-exercise-db. Photos need a connection the first time you open them.</p>
+    </div>`;
+  }
   const specific=ex.h&&ex.h.length
     ?`<h5>Set-up \u2014 ${esc(ex.n)}</h5><ol>${ex.h.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:"";
   const q=encodeURIComponent(ex.n+" proper form tutorial");
@@ -2541,6 +2713,67 @@ function howToHTML(id){
     <a class="demo-link" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Watch a demo on YouTube \u2197</a>
     <p class="how-note">The map shows which muscles the movement trains, not the movement itself. If a lift is new to you, watch a demo first, then film a set from the side and compare.</p>
   </div>`;
+}
+/* ---- every past session of one exercise, newest first ---- */
+function openHistory(id){
+  const ex=LIB[id];if(!ex)return;
+  const idx=logIndex();
+  const rows=Object.values(idx).filter(s=>s.entries[id]&&s.entries[id].some(x=>x.w&&x.r))
+    .sort((a,b)=>b.date.localeCompare(a.date));
+  let best=0;
+  rows.forEach(s=>s.entries[id].forEach(x=>{const v=e1rm(toDisp(parseFloat(x.w),s.unit||"lb"),parseFloat(x.r));
+    if(parseFloat(x.r)<=15&&v>best)best=v;}));
+  prepSheet(ex.n,rows.length+" session"+(rows.length===1?"":"s")+(best?" · best est. 1RM "+Math.round(best)+" "+unit():""),"",false);
+  const box=document.getElementById("sheet-extra");
+  const fmtDate=d=>dParse(d).toLocaleDateString([],{weekday:"short",month:"short",day:"numeric",year:"numeric"});
+  box.innerHTML=`<div class="hist">${rows.slice(0,30).map(s=>{
+    const sets=s.entries[id].filter(x=>x.w&&x.r);
+    let top=0;sets.forEach(x=>{const v=e1rm(parseFloat(x.w),parseFloat(x.r));if(v>top)top=v;});
+    const dayName=(PROGRAMS[s.prog]&&PROGRAMS[s.prog].days[s.day])?PROGRAMS[s.prog].days[s.day].name:"";
+    return `<div class="hist-row"><div class="hist-d"><b>${esc(fmtDate(s.date))}</b><span>${esc(dayName)}</span></div>
+      <div class="hist-s">${sets.map(x=>`<span>${esc(x.w)}×${esc(x.r)}</span>`).join("")}<em>${esc(s.unit||"lb")}</em></div>
+      <div class="hist-e">${Math.round(top)}<span>e1RM</span></div></div>`;}).join("")}</div>
+    ${rows.length>30?`<p class="hidden-note">Showing the latest 30. The Progress tab charts all of them.</p>`:""}`;
+  openS();
+}
+
+/* ---- keep the screen on while a session is running ----
+   Screen Wake Lock is supported in Safari and in home-screen apps on
+   recent iOS; elsewhere this quietly does nothing. The OS drops the lock
+   whenever the app is backgrounded, so it's re-requested on return. */
+let wakeLock=null;
+async function keepScreenOn(){
+  if(!("wakeLock" in navigator)||document.hidden||wakeLock||P().keep_awake===false)return;
+  try{wakeLock=await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release",()=>{wakeLock=null;});}catch(e){wakeLock=null;}
+}
+function releaseScreen(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null;}}
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&D.profile&&sessionStartedAt())keepScreenOn();});
+
+/* ---- install guide ----
+   iOS never prompts to install a web app, so say how, once, in Safari only.
+   A home-screen app gets its own storage, separate from Safari's, so anyone
+   with data here needs to move it across with Export and Import. */
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||
+  (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isStandalone=()=>navigator.standalone===true||
+  (window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+function showInstallHint(){
+  if(!isIOS()||isStandalone())return;
+  try{if(localStorage.getItem("ls:v5:installHint"))return;}catch(e){return;}
+  const has=live(D.sessions).length>0||live(D.weights).length>0;
+  const el=document.createElement("div");el.className="install";
+  el.innerHTML=`<b>Put Rakk on your home screen</b>
+    <p>Tap the Share button <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+    in Safari, then <b>Add to Home Screen</b>. It opens full screen and works with no signal.</p>
+    ${has?`<p class="warn">The home screen app keeps its own copy of your data, separate from Safari. Save a backup here first, then use Import in the app to bring it across.</p>`:""}
+    <div class="install-act">${has?'<button class="btn sm" id="ih-export">Save a backup</button>':""}
+    <button class="btn sm ghost" id="ih-ok">Got it</button></div>`;
+  document.querySelector(".masthead").after(el);
+  const done=()=>{try{localStorage.setItem("ls:v5:installHint","1");}catch(e){}el.remove();};
+  el.querySelector("#ih-ok").onclick=done;
+  const ex=el.querySelector("#ih-export");if(ex)ex.onclick=()=>ioSheet("export");
 }
 function beat(row,st,prev){
   const b=prev&&st.w&&st.r&&(parseFloat(st.w)>parseFloat(prev.w)||
@@ -2654,10 +2887,10 @@ function sessionStartedAt(){return loadSessClocks()[sessClockKey()]||null;}
 function ensureSessionStarted(){
   const o=loadSessClocks(),k=sessClockKey();
   if(!o[k]){o[k]=Date.now();saveSessClocks(o);}
-  paintSessClock();
+  paintSessClock();keepScreenOn();
 }
 function clearSessionClock(){
-  const o=loadSessClocks();delete o[sessClockKey()];saveSessClocks(o);paintSessClock();
+  const o=loadSessClocks();delete o[sessClockKey()];saveSessClocks(o);paintSessClock();releaseScreen();
 }
 const LOAD_ORDER=["var(--p25)","var(--p45)","var(--p35)","var(--p10)","var(--p5)","var(--p2)"];
 function paintLoad(){
@@ -2865,10 +3098,17 @@ function openSwap(sl){
       list.appendChild(groupHead("Everything else"));
       hitsOut.forEach(k=>list.appendChild(optButton(k,k===cur,true)));
     }
-    if(!hitsIn.length&&!hitsOut.length){
+    const more=f.length>=2?catalogHits(f,30):[];
+    if(more.length){
+      list.appendChild(groupHead("From the catalog"));
+      more.forEach(id=>list.appendChild(catalogOpt(id,key=>{setSwap(sl,key);closeSheet();render();
+        setStatus(LIB[key].n+" set for slot "+(sl.custom?"":"#"+sl.n));})));
+    }
+    if(!hitsIn.length&&!hitsOut.length&&!more.length){
       const none=document.createElement("div");none.className="opt-empty";
       none.textContent=`No exercise matches "${filter}".`;list.appendChild(none);
     }
+    catalogNote(list);
   }
   search.oninput=()=>renderOptions(search.value);
   renderOptions("");
@@ -2882,7 +3122,7 @@ function openSwap(sl){
 /* ---- add any exercise to the day ---- */
 function openAddExercise(){
   const dk=S.day,p=P();
-  prepSheet("Add an exercise",days()[dk].name+" \u00b7 search all "+Object.keys(LIB).length+" movements","",false);
+  prepSheet("Add an exercise",days()[dk].name+" \u00b7 search all "+movementCount()+" movements","",false);
   const search=document.createElement("input");
   search.type="search";search.className="opt-search";search.placeholder="Search exercises\u2026";
   search.setAttribute("aria-label","Search exercises");
@@ -2905,9 +3145,19 @@ function openAddExercise(){
       keys=keys.filter(fits);
       list.appendChild(groupHeadEl("Suits "+days()[dk].name.toLowerCase()));
     }
+    const more=f.length>=2?catalogHits(f,40):[];
+    const addFx=key=>{addCustom(dk,key);closeSheet();render();setStatus(LIB[key].n+" added to "+days()[dk].name);};
+    const drawMore=()=>{
+      if(!f)return;
+      if(more.length){list.appendChild(groupHeadEl("More from the catalog"));
+        more.forEach(id=>list.appendChild(catalogOpt(id,addFx)));}
+      catalogNote(list);
+    };
     if(!keys.length){
-      const none=document.createElement("div");none.className="opt-empty";
-      none.textContent=`No exercise matches "${filter}".`;list.appendChild(none);return;
+      if(!more.length){
+        const none=document.createElement("div");none.className="opt-empty";
+        none.textContent=`No exercise matches "${filter}".`;list.appendChild(none);}
+      drawMore();return;
     }
     const byPat={};keys.forEach(k=>{(byPat[LIB[k].p]=byPat[LIB[k].p]||[]).push(k);});
     Object.keys(byPat).forEach(pat=>{
@@ -2927,6 +3177,7 @@ function openAddExercise(){
         list.appendChild(b);
       });
     });
+    drawMore();
   }
   search.oninput=()=>draw(search.value);
   draw("");
@@ -3170,7 +3421,7 @@ function openSettings(){
       <div class="oc">${esc(PROGRAMS[k].blurb)}</div></button>`;}).join("");
 
   const tog=(key,title,desc)=>`<div class="toggle-row"><div class="tt"><b>${title}</b><span>${desc}</span></div>
-    <button class="sw" data-tog="${key}" aria-pressed="${key==="rest_timer"?p.rest_timer!==false:!!p[key]}" aria-label="${title}"></button></div>`;
+    <button class="sw" data-tog="${key}" aria-pressed="${(key==="rest_timer"||key==="keep_awake")?p[key]!==false:!!p[key]}" aria-label="${title}"></button></div>`;
 
   const account=CLOUD_ON?`<div class="set-group"><h5>Backup</h5><div id="acct-box"></div></div>`:"";
 
@@ -3183,6 +3434,7 @@ function openSettings(){
     </div>
     <div class="set-group"><h5>Session</h5>
       ${tog("rest_timer","Rest timer","Counts down automatically when you tick a set complete.")}
+      ${tog("keep_awake","Keep screen on","Stops the phone locking while a session clock is running.")}
     </div>
     <div class="set-group"><h5>Your data</h5>
       <div class="sheet-foot" style="margin-top:0">
@@ -3201,6 +3453,7 @@ function openSettings(){
     p[k]=next;p.updated_at=now();
     if((k==="guard_spine"||k==="guard_shoulder")&&next)autoSwapOut(k==="guard_spine"?"spine":"shoulder");
     if(k==="rest_timer"&&!next)stopTimer();
+    if(k==="keep_awake"){if(next&&sessionStartedAt())keepScreenOn();else releaseScreen();}
     b.setAttribute("aria-pressed",next);persistConfig();render();});
 
   document.getElementById("s-export").onclick=()=>ioSheet("export");
@@ -3285,7 +3538,8 @@ function ioSheet(mode){
   box.innerHTML=`<textarea class="io-area" id="io-text" spellcheck="false" placeholder="${
     mode==="import"?"Paste your exported JSON here":""}"></textarea>
     <div class="sheet-foot"><button class="btn sm" id="io-go">${
-      mode==="export"?"Copy to clipboard":"Replace my data"}</button></div>`;
+      mode==="export"?"Copy to clipboard":"Replace my data"}</button>
+      <button class="btn sm ghost" id="io-file">${mode==="export"?"Save as file":"Choose a file"}</button></div>`;
   const ta=document.getElementById("io-text");
   if(mode==="export"){
     ta.value=JSON.stringify({schema_version:SCHEMA_VERSION,exported_at:now(),
@@ -3293,6 +3547,25 @@ function ioSheet(mode){
       custom:D.custom,hidden:D.hidden,profile:D.profile,meta:D.meta},null,1);
     ta.readOnly=true;
   }
+  document.getElementById("io-file").onclick=async()=>{
+    if(mode==="export"){
+      const name="rakk-backup-"+todayKey()+".json";
+      const blob=new Blob([ta.value],{type:"application/json"});
+      try{
+        const file=new File([blob],name,{type:"application/json"});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){
+          await navigator.share({files:[file],title:"Rakk backup"});setStatus("Backup shared");return;}
+      }catch(e){if(e&&e.name==="AbortError")return;}
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      setStatus("Backup saved");
+    }else{
+      const inp=document.createElement("input");inp.type="file";inp.accept="application/json,.json,text/plain";
+      inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;ta.value=await f.text();
+        setStatus("File loaded — tap Replace my data to restore it");};
+      inp.click();
+    }
+  };
   document.getElementById("io-go").onclick=async()=>{
     if(mode==="export"){
       ta.select();
@@ -3308,6 +3581,7 @@ function ioSheet(mode){
       D.profile=d.profile||blankProfile();D.meta=d.meta||{};
       await persistTraining();await persistWeights();await persistConfig();
       Sync.forceFull();
+      registerUsedFx();
       S._logCache=null;S._calCache=null;
       if(!days()[S.day])S.day=dayKeys()[0];
       applyProfileToForm();syncUnitUI();syncModeUI();loadSession();render();
@@ -3549,6 +3823,58 @@ function lineChart(series,opts){
 const e1rm=(w,r)=>r>0?w*(1+r/30):0;
 const toDisp=(val,from)=>from===unit()?val:(unit()==="lb"?val*2.20462:val/2.20462);
 
+/* ==========================================================
+   WEEKLY SETS PER MUSCLE
+   A set counts once it has reps logged. The muscle an exercise
+   mainly trains gets a full set; a helper muscle gets half,
+   the usual convention for indirect volume. 10-20 hard sets a
+   week is where most people grow; the band marks that range.
+   ========================================================== */
+const VOL_LO=10,VOL_HI=20,VOL_AXIS=26;
+const VOL_ORDER=["chest","shoulder","deltrear","triceps","biceps","forearm","lats","midback","traps",
+  "lowerback","abs","obliques","quads","glutes","hams","calves"];
+function weeklySets(mon){
+  const start=dKey(mon),endD=new Date(mon);endD.setDate(endD.getDate()+7);const end=dKey(endD);
+  const out={};VOL_ORDER.forEach(k=>out[k]=0);
+  const ids=new Set(live(D.sessions).filter(s=>s.date>=start&&s.date<end).map(s=>s.id));
+  live(D.sets).forEach(x=>{
+    if(!ids.has(x.session_id)||!(x.reps>0)||!LIB[x.exercise_key])return;
+    const m=musclesFor(x.exercise_key);
+    m.prim.forEach(k=>{if(k in out)out[k]+=1;});
+    m.sec.forEach(k=>{if(k in out&&!m.prim.includes(k))out[k]+=0.5;});
+  });
+  return out;
+}
+function drawVolume(){
+  const box=document.getElementById("vol-chart");if(!box)return;
+  S.volWeek=S.volWeek||mondayOf(new Date());
+  const mon=S.volWeek,sun=new Date(mon);sun.setDate(sun.getDate()+6);
+  const thisMon=mondayOf(new Date());
+  const f=d=>d.toLocaleDateString([],{month:"short",day:"numeric"});
+  document.getElementById("vol-week").textContent=
+    (dKey(mon)===dKey(thisMon)?"This week · ":"")+f(mon)+" – "+f(sun);
+  document.getElementById("vol-next").disabled=dKey(mon)>=dKey(thisMon);
+  const w=weeklySets(mon),total=Object.values(w).reduce((a,b)=>a+b,0);
+  if(!total){box.innerHTML='<div class="chart-empty">No sets logged this week yet.</div>';
+    document.getElementById("vol-sum").textContent="";return;}
+  const pct=v=>Math.min(100,v/VOL_AXIS*100);
+  const fmt=v=>v%1?v.toFixed(1):String(v);
+  box.innerHTML=`<div class="vbars" role="table" aria-label="Sets per muscle for the week">
+    ${VOL_ORDER.map(k=>{const v=w[k];
+      const tag=v>0&&v<VOL_LO?"under 10":v>VOL_HI?"over 20":"";
+      return `<div class="vrow" role="row" title="${MNAME[k]}: ${fmt(v)} sets">
+        <span class="vname" role="rowheader">${MNAME[k]}</span>
+        <span class="vtrack" role="cell"><i class="vband" style="left:${pct(VOL_LO)}%;width:${pct(VOL_HI)-pct(VOL_LO)}%"></i>
+          ${v?`<i class="vbar" style="width:${pct(v)}%"></i>`:""}</span>
+        <span class="vval" role="cell">${fmt(v)}${tag?`<em>${tag}</em>`:""}</span></div>`;}).join("")}
+    <div class="vrow vscale" aria-hidden="true"><span></span><span class="vtrack">
+      <b style="left:${pct(VOL_LO)}%">10</b><b style="left:${pct(VOL_HI)}%">20</b></span><span></span></div>
+  </div>`;
+  const inR=VOL_ORDER.filter(k=>w[k]>=VOL_LO&&w[k]<=VOL_HI).length;
+  document.getElementById("vol-sum").innerHTML=
+    `<div class="stat"><b>${fmt(total)}</b><span>Muscle-sets</span></div>
+     <div class="stat"><b>${inR} of ${VOL_ORDER.length}</b><span>Muscles at 10 to 20</span></div>`;
+}
 function buildLiftPicker(){
   const counts={};
   Object.values(logIndex()).forEach(s=>Object.keys(s.entries||{}).forEach(id=>{
@@ -3556,12 +3882,17 @@ function buildLiftPicker(){
   const ids=Object.keys(counts).filter(id=>LIB[id])
     .sort((a,b)=>counts[b]-counts[a]||LIB[a].n.localeCompare(LIB[b].n));
   const sel=document.getElementById("lift-pick");
+  drawVolume();
   if(!ids.length){sel.innerHTML='<option>No lifts logged yet</option>';sel.disabled=true;drawLift();return;}
   sel.disabled=false;
   const keep=S.liftPick&&ids.includes(S.liftPick)?S.liftPick:ids[0];
   sel.innerHTML=ids.map(id=>`<option value="${id}">${esc(LIB[id].n)} — ${counts[id]} session${counts[id]>1?"s":""}</option>`).join("");
   sel.value=keep;S.liftPick=keep;drawLift();
 }
+document.getElementById("vol-prev").onclick=()=>{
+  S.volWeek=new Date(S.volWeek.getFullYear(),S.volWeek.getMonth(),S.volWeek.getDate()-7);drawVolume();};
+document.getElementById("vol-next").onclick=()=>{
+  S.volWeek=new Date(S.volWeek.getFullYear(),S.volWeek.getMonth(),S.volWeek.getDate()+7);drawVolume();};
 document.getElementById("lift-pick").onchange=e=>{S.liftPick=e.target.value;drawLift();};
 
 function drawLift(){
@@ -3797,7 +4128,9 @@ async function bootLocal(){
     const did=await migrateV4();
     if(did)setStatus("Upgraded your data to the new format");
   }
+  registerUsedFx();
   finishBoot();
+  loadCatalog();
 }
 function finishBoot(){
   if(!D.profile)D.profile=blankProfile();
@@ -3809,6 +4142,10 @@ function finishBoot(){
   setView(S.view||"train");
   startSessClockLoop();
   registerSW();
+  if(sessionStartedAt())keepScreenOn();
+  showInstallHint();
+  /* ask the browser not to evict this app's storage under pressure */
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
   if(!document.getElementById("status").textContent.startsWith("Upgraded")&&
      !document.getElementById("status").textContent.startsWith("Moved"))setStatus("Ready");
 }
