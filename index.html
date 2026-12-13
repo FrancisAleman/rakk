@@ -919,6 +919,16 @@ body.timing{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .coach b{font-weight:600}
 .coach p{font-size:13.5px;color:#D9CFA8;margin-top:6px;line-height:1.5}
 .nudge.stall{border-color:#4A2B27;background:#1F1614}
+
+/* ---------- heart rate ---------- */
+.hr-chart{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:6px 4px}
+.hr-chart svg{width:100%;height:auto;display:block}
+.hr-read{margin-top:10px}
+.cd-hr{margin-top:10px}
+ol.guide{margin:14px 0 0;padding-left:20px}
+ol.guide li{font-size:14px;color:#C2C8D2;margin-bottom:9px;line-height:1.5}
+code{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--bone)}
+.block-head .bh-note{font-size:12px;color:var(--muted,#8a93a0);margin-left:auto;margin-right:10px}
 </style>
 </head>
 <body>
@@ -2442,13 +2452,14 @@ async function saveSession(silent){
   Object.keys(S.cur).forEach(exKey=>{
     S.cur[exKey].forEach((st,i)=>{
       if(st.w===""&&st.r===""&&!st.done&&!st.k&&!st.note&&!st.rir&&!st.rl&&!st.rr)return;
-      const num=v=>v===""||v==null?null:Number(v);
+      const num=v=>v===""||v==null||isNaN(Number(v))?null:Number(v);
+      const lim=(v,hi)=>{const n=num(v);return n==null?null:Math.min(hi,Math.max(0,n));};
       const row={id:uid(),session_id:sess.id,exercise_key:exKey,set_index:i,
-        weight:num(st.w),reps:num(st.r),completed:!!st.done,updated_at:now(),deleted:false};
-      if(num(st.rir)!=null)row.rir=num(st.rir);
+        weight:lim(st.w,2000),reps:lim(st.r,999),completed:!!st.done,updated_at:now(),deleted:false};
+      if(num(st.rir)!=null)row.rir=lim(st.rir,10);
       if(st.k)row.kind=st.k;
       if(st.note)row.note=st.note;
-      if(num(st.rl)!=null||num(st.rr)!=null){row.reps_l=num(st.rl);row.reps_r=num(st.rr);}
+      if(sidesOn(exKey)&&(num(st.rl)!=null||num(st.rr)!=null)){row.reps_l=lim(st.rl,999);row.reps_r=lim(st.rr,999);}
       D.sets.push(row);
     });
   });
@@ -2498,7 +2509,7 @@ function lastFor(id){
   }).sort((a,b)=>idx[b].date.localeCompare(idx[a].date));
   if(!ks.length)return null;
   const s=idx[ks[0]];
-  return{date:s.date,unit:s.unit||"lb",sets:s.entries[id].filter(x=>x.w&&!isWarm(x))};
+  return{date:s.date,unit:s.unit||"lb",sets:s.entries[id].filter(x=>x.w&&!isWarm(x)),rows:s.entries[id]};
 }
 
 /* ==========================================================
@@ -2542,18 +2553,25 @@ function render(){
   const host=document.getElementById("session");host.innerHTML="";
   const slots=orderForSupersets(slotsFor(S.day));
   paintCoach();
-  let lastBlock=null;
+  let lastBlock=null;const anchor={},shown=new Set();
+  const blockHead=(blk,note)=>{
+    const bh=document.createElement("div");bh.className="block-head";shown.add(blk);
+    bh.innerHTML=`<h4>${esc(FOCUS[blk].name)}</h4>${note?`<span class="bh-note">${note}</span>`:""}<button type="button">Remove</button>`;
+    bh.querySelector("button").onclick=()=>{toggleFocus(S.day,blk);render();
+      setStatus(FOCUS[blk].name+" removed from "+days()[S.day].name);};
+    host.appendChild(bh);
+  };
+  groupsFor(S.day).forEach(g=>{const first=slots.find(x=>g.some(m=>slotKey(m)===slotKey(x)));
+    g.forEach(m=>anchor[slotKey(m)]=first?first.block||null:null);});
   slots.forEach((sl,i)=>{
-    if(sl.block&&sl.block!==lastBlock){
-      const bh=document.createElement("div");bh.className="block-head";
-      bh.innerHTML=`<h4>${esc(FOCUS[sl.block].name)}</h4><button type="button">Remove</button>`;
-      bh.querySelector("button").onclick=()=>{toggleFocus(S.day,sl.block);render();
-        setStatus(FOCUS[sl.block].name+" removed from "+days()[S.day].name);};
-      host.appendChild(bh);
-    }
-    lastBlock=sl.block||null;
+    const blk=slotKey(sl) in anchor?anchor[slotKey(sl)]:(sl.block||null);
+    if(blk&&blk!==lastBlock)blockHead(blk);
+    lastBlock=blk;
     host.appendChild(exerciseEl(sl,i));
   });
+  /* a focus block whose exercises all sit in supersets above still gets its Remove button */
+  [...new Set(slots.map(x=>x.block).filter(Boolean))].filter(b=>!shown.has(b))
+    .forEach(b=>blockHead(b,"In a superset above"));
 
   const avail=focusOptions(S.day);
   const btn=document.getElementById("add-focus");
@@ -2583,7 +2601,9 @@ function focusOptions(dk){
 
 function exerciseEl(sl,i){
   const id=exFor(sl),ex=LIB[id];
-  const nSets=effSets(sl),grp=groupInfo(sl),lr=sidesOn(id);
+  const grp=groupInfo(sl),lr=sidesOn(id);
+  let nSets=effSets(sl);
+  (S.cur[id]||[]).forEach((x,k)=>{if(x.w||x.r||x.done||x.note)nSets=Math.max(nSets,k+1);});
   if(!S.cur[id])S.cur[id]=Array.from({length:nSets},blankSet);
   while(S.cur[id].length<nSets)S.cur[id].push(blankSet());
   const last=lastFor(id),swapped=!!swapFor(sl);
@@ -2680,7 +2700,7 @@ function exerciseEl(sl,i){
 
   const wrap=document.createElement("div");wrap.className="sets";
   S.cur[id].slice(0,nSets).forEach((st,j)=>{
-    const prev=last&&last.sets[j];
+    const prev=last&&last.rows[j]&&last.rows[j].w?last.rows[j]:null;
     const row=document.createElement("div");row.className="set-row"+(st.k?" k-"+st.k:"")+(lr?" lr":"");
     const repsIn=lr
       ?`<input class="f-r f-l" type="number" inputmode="numeric" placeholder="L" value="${esc(st.rl)}" aria-label="Set ${j+1} reps, left">
@@ -2695,19 +2715,21 @@ function exerciseEl(sl,i){
       <input class="f-q" type="number" inputmode="numeric" min="0" max="10" placeholder="RIR" value="${esc(st.rir)}" aria-label="Set ${j+1} reps in reserve">
       <button class="done" aria-pressed="${st.done}" aria-label="Mark set ${j+1} complete"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>`;
     const wIn=row.querySelector(".f-w"),qIn=row.querySelector(".f-q"),btn=row.querySelector(".done");
+    const clampIn=(inp,hi)=>{const n=parseFloat(inp.value);
+      if(!isNaN(n)&&(n<0||n>hi)){inp.value=String(Math.min(hi,Math.max(0,n)));}return inp.value;};
     const touched=()=>{ensureSessionStarted();beat(row,st,prev);checkPR(id,st,row);tally();scheduleAutosave();};
-    wIn.oninput=()=>{st.w=wIn.value;drawStrips();touched();
+    wIn.oninput=()=>{st.w=clampIn(wIn,2000);drawStrips();touched();
       if(wu.style.display!=="none")renderWarmup(wu,id,S.cur[id]);};
     if(lr){
       const lIn=row.querySelector(".f-l"),rrIn=row.querySelector(".f-rr");
-      const sync=()=>{st.rl=lIn.value;st.rr=rrIn.value;
+      const sync=()=>{st.rl=clampIn(lIn,999);st.rr=clampIn(rrIn,999);
         const a=parseFloat(st.rl),b=parseFloat(st.rr);
         st.r=isNaN(a)&&isNaN(b)?"":String(isNaN(a)?b:isNaN(b)?a:Math.min(a,b));touched();};
       lIn.oninput=sync;rrIn.oninput=sync;
     }else{
-      const rIn=row.querySelector(".f-r");rIn.oninput=()=>{st.r=rIn.value;touched();};
+      const rIn=row.querySelector(".f-r");rIn.oninput=()=>{st.r=clampIn(rIn,999);touched();};
     }
-    qIn.oninput=()=>{st.rir=qIn.value;ensureSessionStarted();scheduleAutosave();};
+    qIn.oninput=()=>{st.rir=clampIn(qIn,10);ensureSessionStarted();scheduleAutosave();};
     row.querySelector(".set-idx").onclick=()=>openSetSheet(id,j,sl);
     btn.onclick=()=>{st.done=!st.done;btn.setAttribute("aria-pressed",st.done);
       ensureSessionStarted();
@@ -2773,9 +2795,10 @@ function openSetSheet(id,j,sl){
     <div class="sheet-foot"><button class="btn sm" id="set-done">Done</button></div>`;
   box.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
     st.k=b.dataset.k;box.querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",x===b));
-    ensureSessionStarted();scheduleAutosave();});
+    ensureSessionStarted();scheduleAutosave();render();tally();});
   const ta=document.getElementById("set-note-in");
   ta.oninput=()=>{st.note=ta.value.trim();ensureSessionStarted();scheduleAutosave();};
+  ta.onchange=()=>render();
   document.getElementById("set-done").onclick=()=>{closeSheet();render();};
   openS();
 }
@@ -2785,8 +2808,9 @@ function afterSetDone(sl,id,j,n){
   const set=S.cur[id],next=set[j+1];
   if(next&&j+1<n&&next.k==="d"){showToast("Drop set next — strip the weight and go, no rest");return;}
   const g=groupInfo(sl);
-  if(g&&g.pos<g.size-1){
-    const nx=LIB[exFor(g.slots[g.pos+1])];
+  const nxSlot=g&&g.slots.slice(g.pos+1).find(m=>effSets(m)>j);
+  if(nxSlot){
+    const nx=LIB[exFor(nxSlot)];
     showToast(`Superset ${g.letter} — ${nx?nx.n:"next exercise"} now, no rest`);return;}
   startTimer(isWarm(set[j])?"60 s":sl.rest,g?"Superset "+g.letter:LIB[id].n,j+1,n);
 }
@@ -2814,7 +2838,10 @@ function linkSuperset(a,b){
   else if(ga){if(!ga.includes(kb))ga.push(kb);}
   else if(gb){gb.push(ka);}
   else gs.push([ka,kb]);
-  gs.forEach(g=>g.sort((x,y)=>order.indexOf(x)-order.indexOf(y)));
+  const g=gs.find(x=>x.includes(ka));
+  const pos=g.map((k,i)=>order.includes(k)?i:-1).filter(i=>i>=0);
+  const here=pos.map(i=>g[i]).sort((x,y)=>order.indexOf(x)-order.indexOf(y));
+  pos.forEach((i,n)=>g[i]=here[n]);
   saveGroups(S.day,gs);
 }
 function unlinkSuperset(sl){
@@ -2855,7 +2882,10 @@ function looksUnilateral(id){
 function toggleSides(id){
   D.meta.lr=D.meta.lr||{};
   if(D.meta.lr[id])delete D.meta.lr[id];
-  else{D.meta.lr[id]=true;(S.cur[id]||[]).forEach(st=>{if(st.r&&!st.rl&&!st.rr){st.rl=st.r;st.rr=st.r;}});}
+  else{D.meta.lr[id]=true;(S.cur[id]||[]).forEach(st=>{
+    const a=parseFloat(st.rl),b=parseFloat(st.rr),lo=isNaN(a)?b:isNaN(b)?a:Math.min(a,b);
+    if(st.r!==""&&String(lo)!==String(parseFloat(st.r))){st.rl=st.r;st.rr=st.r;}
+    else if(st.r===""){st.rl="";st.rr="";}});}
   D.meta.updated_at=now();persistConfig();scheduleAutosave();
 }
 
@@ -2889,7 +2919,7 @@ function stallNudge(sl,id){
   return el;
 }
 function addDays(key,n){const d=dParse(key);d.setDate(d.getDate()+n);return dKey(d);}
-function deloadOn(){const m=D.meta;return!!(m.deload_until&&m.deload_from<=S.date&&S.date<=m.deload_until);}
+function deloadOn(day){const m=D.meta,d=day||S.date;return!!(m.deload_until&&m.deload_from<=d&&d<=m.deload_until);}
 function effSets(sl){return deloadOn()?Math.max(1,Math.ceil(sl.s/2)):sl.s;}
 function startDeload(){
   const t=todayKey();Object.assign(D.meta,{deload_from:t,deload_until:addDays(t,6),last_deload:t,updated_at:now()});
@@ -2903,8 +2933,8 @@ function deloadReasons(){
   const t=todayKey(),since=addDays(t,-21),ids=new Set();
   live(D.sessions).filter(s=>s.date>=since).forEach(s=>
     live(D.sets).filter(x=>x.session_id===s.id&&LIB[x.exercise_key]).forEach(x=>ids.add(x.exercise_key)));
-  const stalled=[...ids].filter(id=>stallFor(id,t)).map(id=>LIB[id].n);
   const from=D.meta.last_deload||"0000";
+  const stalled=[...ids].filter(id=>{const st=stallFor(id,t);return st&&st.last.date>from;}).map(id=>LIB[id].n);
   const weeks=new Set(live(D.sessions).filter(s=>s.date>from&&sessionSummaries()[s.date])
     .map(s=>dKey(mondayOf(dParse(s.date)))));
   const out=[];
@@ -2938,7 +2968,8 @@ function progressionNudge(sl,id,last){
   const lo=+m[1],top=+m[2];
   const work=last.sets.slice(0,sl.s);
   if(work.length<sl.s)return null;
-  const w=parseFloat(work[0].w);if(!w)return null;
+  const raw=parseFloat(work[0].w);if(!raw)return null;
+  const w=last.unit===unit()?raw:roundTo(toDisp(raw,last.unit));
   const reps=work.map(x=>parseFloat(x.r)||0);
   const rirs=work.map(x=>parseFloat(x.rir)).filter(x=>!isNaN(x));
   const allTop=reps.every(r=>r>=top);
@@ -3066,12 +3097,12 @@ function beat(row,st,prev){
    PERSONAL RECORDS
    ========================================================== */
 function bestEverE1RM(id,excludeSessionId){
-  let best=0;
+  let best=0;const su={};live(D.sessions).forEach(s=>su[s.id]=s.unit||"lb");
   live(D.sets).forEach(x=>{
     if(x.exercise_key!==id||!x.completed||isWarm(x))return;
     if(excludeSessionId&&x.session_id===excludeSessionId)return;
     if(x.weight==null||x.reps==null)return;
-    const val=e1rm(x.weight,x.reps);
+    const val=e1rm(toDisp(x.weight,su[x.session_id]||"lb"),x.reps);
     if(val>best)best=val;
   });
   return best;
@@ -3178,11 +3209,11 @@ function paintLoad(){
   const host=document.getElementById("load-plates");if(!host)return;
   let done=0,total=0,html="";
   slotsFor(S.day).forEach((sl,i)=>{
-    const id=exFor(sl),sets=(S.cur[id]||[]).slice(0,sl.s);
+    const id=exFor(sl),n=effSets(sl),sets=(S.cur[id]||[]).slice(0,n);
     const c=LOAD_ORDER[i%LOAD_ORDER.length];
     /* plates step down in height like a real load: big plates on first */
     const h=Math.max(9,22-i*2);
-    for(let k=0;k<sl.s;k++){
+    for(let k=0;k<n;k++){
       const on=!!(sets[k]&&sets[k].done);total++;if(on)done++;
       html+=`<i class="lp${on?" on":""}" style="--c:${c};height:${h}px"></i>`;
     }
@@ -3499,7 +3530,7 @@ function sessionSummaries(){
     let vol=0,done=0;
     const byEx={};
     rows.forEach(x=>{
-      if(x.weight!=null&&x.reps!=null)vol+=toDisp(x.weight,sess.unit||"lb")*x.reps;
+      if(x.weight!=null&&x.reps!=null&&!isWarm(x))vol+=toDisp(x.weight,sess.unit||"lb")*x.reps;
       if(x.completed)done++;
       (byEx[x.exercise_key]=byEx[x.exercise_key]||[]).push(x);
     });
@@ -3510,7 +3541,7 @@ function sessionSummaries(){
       id:sess.id,
       name:day?day.name:sess.day_key,
       program_key:sess.program_key,day_key:sess.day_key,
-      note:sess.note||"",
+      note:sess.note||"",health:sess.health||null,
       vol:Math.round(vol),sets:rows.length,done,
       exercises:Object.keys(byEx).map(k=>({
         key:k,name:LIB[k]?LIB[k].n:k,
@@ -3631,6 +3662,15 @@ function renderCalDetail(sum){
       const n=document.createElement("div");n.className="cd-note";n.textContent=it.note;
       card.appendChild(n);
     }
+    if(it.health){
+      const h=document.createElement("div");h.className="cd-hr";
+      h.innerHTML=`<div class="hr-chart">${healthChart(it.health)}</div>${healthStatsHTML(it.health)}`;
+      card.appendChild(h);
+    }
+    const hrBtn=document.createElement("button");hrBtn.className="btn sm ghost cd-open";
+    hrBtn.textContent=it.health?"Heart rate":"Add heart rate";
+    hrBtn.onclick=()=>openHealthImport(it.id,()=>renderCalendar());
+    card.appendChild(hrBtn);
     const open=document.createElement("button");
     open.className="btn sm cd-open";open.textContent="Open this session";
     open.onclick=()=>{
@@ -3717,8 +3757,11 @@ function openSettings(){
       ${tog("rest_timer","Rest timer","Counts down automatically when you tick a set complete.")}
       ${tog("keep_awake","Keep screen on","Stops the phone locking while a session clock is running.")}
       <div class="toggle-row"><div class="tt"><b>Deload week</b><span>${deloadOn()?"On until "+esc(D.meta.deload_until)+".":"Half the sets and easier efforts for 7 days."}</span></div>
-        <button class="btn sm ghost" id="s-deload">${deloadOn()?"End":"Start"}</button></div>
+        <button class="btn sm ghost" id="s-deload">${deloadOn(todayKey())?"End":"Start"}</button></div>
     </div>
+    <div class="set-group"><h5>Apple Watch</h5>
+      <div class="toggle-row"><div class="tt"><b>Heart rate and calories</b><span>Bring them in from Apple Health with a personal Shortcut.</span></div>
+        <button class="btn sm ghost" id="s-hr">Set up</button></div></div>
     <div class="set-group"><h5>Your data</h5>
       <div class="sheet-foot" style="margin-top:0">
         <button class="btn ghost sm" id="s-export">Export</button>
@@ -3739,7 +3782,8 @@ function openSettings(){
     if(k==="keep_awake"){if(next&&sessionStartedAt())keepScreenOn();else releaseScreen();}
     b.setAttribute("aria-pressed",next);persistConfig();render();});
 
-  document.getElementById("s-deload").onclick=()=>{deloadOn()?endDeload():startDeload();closeSheet();};
+  document.getElementById("s-deload").onclick=()=>{deloadOn(todayKey())?endDeload():startDeload();closeSheet();};
+  document.getElementById("s-hr").onclick=openShortcutGuide;
   document.getElementById("s-export").onclick=()=>ioSheet("export");
   document.getElementById("s-import").onclick=()=>ioSheet("import");
   paintAccount();
@@ -4075,6 +4119,131 @@ function paintCalib(cal,est,using){
 /* ==========================================================
    CHARTS
    ========================================================== */
+/* ==========================================================
+   APPLE WATCH HEART RATE (via the Shortcuts app)
+   A web app can't read Apple Health, but a personal Shortcut can:
+   it copies the last few hours of heart-rate and active-energy
+   samples as plain text lines, and Rakk reads them from the
+   clipboard. Accepted lines, one sample each:
+     HR 128 2026-12-13T18:31:05-05:00
+     KCAL 4.2 2026-12-13T18:31:00-05:00
+   Anything else on a line is ignored, so extra labels or units
+   from the Shortcut don't break it.
+   ========================================================== */
+function parseWhen(str){
+  let t=Date.parse(str);
+  if(isNaN(t))t=Date.parse(str.replace(/\s+at\s+/i," ").replace(/ /g," "));
+  return isNaN(t)?null:t;
+}
+function parseHealthText(txt){
+  const hr=[],kcal=[];
+  String(txt||"").split(/\r?\n/).forEach(line=>{
+    const m=line.trim().match(/^(HR|KCAL)\b[\s:,]*([\d.,]+)\s*([a-z/]*)\s*[,;]?\s*(.+)$/i);
+    if(!m)return;
+    let v=parseFloat(m[2].replace(",","."));const t=parseWhen(m[4].trim());
+    if(/^kj$/i.test(m[3]))v=v/4.184;   /* Health set to kilojoules */
+    if(isNaN(v)||t==null)return;
+    (m[1].toUpperCase()==="HR"?hr:kcal).push({t,v});
+  });
+  hr.sort((a,b)=>a.t-b.t);kcal.sort((a,b)=>a.t-b.t);
+  return{hr,kcal};
+}
+/* the time window a session covers: its recorded clock, else the samples on its date */
+function sessionWindow(sess,data){
+  const PAD=3*60e3;
+  if(sess.started_at&&sess.ended_at)
+    return[Date.parse(sess.started_at)-PAD,Date.parse(sess.ended_at)+PAD];
+  const d0=dParse(sess.date).getTime(),d1=d0+864e5;
+  const on=data.hr.filter(s=>s.t>=d0&&s.t<d1);
+  if(!on.length)return null;
+  /* no clock recorded: take the longest run of samples without a 20-minute gap */
+  let best=[on[0],on[0]],cur=[on[0],on[0]];
+  for(let i=1;i<on.length;i++){
+    if(on[i].t-on[i-1].t>20*60e3)cur=[on[i],on[i]];else cur[1]=on[i];
+    if(cur[1].t-cur[0].t>best[1].t-best[0].t)best=cur.slice();
+  }
+  return[best[0].t-PAD,best[1].t+PAD];
+}
+function summariseHealth(sess,data){
+  const win=sessionWindow(sess,data);if(!win)return null;
+  const hr=data.hr.filter(s=>s.t>=win[0]&&s.t<=win[1]);
+  if(hr.length<3)return null;
+  const kc=data.kcal.filter(s=>s.t>=win[0]&&s.t<=win[1]);
+  const start=hr[0].t,end=hr[hr.length-1].t;
+  /* about one point a minute is plenty for the chart */
+  const step=Math.max(1,Math.floor(hr.length/90));
+  const series=hr.filter((s,i)=>i%step===0).map(s=>[Math.round((s.t-start)/1e3),Math.round(s.v)]);
+  return{hr_avg:Math.round(hr.reduce((a,s)=>a+s.v,0)/hr.length),hr_max:Math.round(Math.max(...hr.map(s=>s.v))),
+    kcal:kc.length?Math.round(kc.reduce((a,s)=>a+s.v,0)):null,start:new Date(start).toISOString(),
+    end:new Date(end).toISOString(),series,samples:hr.length,imported_at:now()};
+}
+function healthChart(h){
+  const t0=Date.parse(h.start);
+  const pts=h.series.map(([sec,bpm])=>({x:t0+sec*1e3,y:bpm}));
+  return lineChart([{pts,color:"#C0342C",dots:false,w:2}],{label:"Heart rate during the session",
+    xlab:t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})});
+}
+function healthStatsHTML(h){
+  const mins=Math.round((Date.parse(h.end)-Date.parse(h.start))/6e4);
+  return `<div class="readout hr-read">
+    <div class="stat"><b>${h.hr_avg}</b><span>Avg bpm</span></div>
+    <div class="stat"><b>${h.hr_max}</b><span>Max bpm</span></div>
+    ${h.kcal!=null?`<div class="stat"><b>${h.kcal}</b><span>Active kcal</span></div>`:""}
+    <div class="stat"><b>${mins}</b><span>Minutes</span></div></div>`;
+}
+function openHealthImport(sessId,after){
+  const sess=live(D.sessions).find(s=>s.id===sessId);if(!sess)return;
+  const name=(PROGRAMS[sess.program_key]&&PROGRAMS[sess.program_key].days[sess.day_key]||{}).name||"Session";
+  prepSheet("Heart rate from Apple Watch",name+" · "+sess.date,
+    "Run your Rakk Health shortcut first, then paste here. Rakk keeps only the samples from this session's time.",false);
+  const box=document.getElementById("sheet-extra");
+  box.innerHTML=`${sess.health?`<div class="hr-chart">${healthChart(sess.health)}</div>${healthStatsHTML(sess.health)}`:""}
+    <div class="sheet-foot" style="margin-top:14px">
+      <button class="btn sm" id="hr-paste">Paste from Shortcut</button>
+      <button class="btn sm ghost" id="hr-guide">Set up the Shortcut</button></div>
+    <textarea class="io-area" id="hr-text" spellcheck="false" placeholder="If paste is blocked, long-press here and paste instead" style="min-height:90px"></textarea>
+    <div class="sheet-foot"><button class="btn sm ghost" id="hr-use">Use pasted text</button>
+      ${sess.health?'<button class="text-danger" id="hr-del">Remove heart rate</button>':""}</div>
+    <div class="hidden-note" id="hr-msg"></div>`;
+  const msg=t=>{document.getElementById("hr-msg").textContent=t;};
+  const use=txt=>{
+    const data=parseHealthText(txt);
+    if(!data.hr.length){msg("No heart-rate lines found. Lines should look like: HR 128 2026-12-13T18:31:05-05:00");return;}
+    const h=summariseHealth(sess,data);
+    if(!h){msg(`Found ${data.hr.length} heart-rate samples, but none during this session. Run the shortcut within a few hours of training.`);return;}
+    sess.health=h;sess.updated_at=now();persistTraining();S._calCache=null;
+    setStatus("Heart rate added · avg "+h.hr_avg+" bpm");
+    openHealthImport(sessId,after);if(after)after();
+  };
+  document.getElementById("hr-paste").onclick=async()=>{
+    try{const t=await navigator.clipboard.readText();document.getElementById("hr-text").value=t;use(t);}
+    catch(e){msg("Paste was blocked. Long-press the box below, tap Paste, then tap Use pasted text.");}
+  };
+  document.getElementById("hr-use").onclick=()=>use(document.getElementById("hr-text").value);
+  document.getElementById("hr-guide").onclick=openShortcutGuide;
+  const del=document.getElementById("hr-del");
+  if(del)del.onclick=()=>{delete sess.health;sess.updated_at=now();persistTraining();S._calCache=null;
+    openHealthImport(sessId,after);if(after)after();};
+  openS();
+}
+const SHORTCUT_STEPS=[
+  "Open the Shortcuts app, tap +, and name the shortcut Rakk Health.",
+  "Add Find Health Samples. Set Type to Heart Rate and add the filter Start Date is in the last 3 hours. If hours isn't offered, use Start Date is between, with Adjust Date (Current Date minus 3 hours) and Current Date. Sort by Start Date, Oldest First.",
+  "Add Repeat with Each, using the Health Samples from step 2.",
+  "Inside the repeat, add a Text action: type HR, a space, Repeat Item \u203a Value, a space, then Repeat Item \u203a Start Date. Tap that Start Date, set Date Format to ISO 8601, and turn on Include Time.",
+  "After End Repeat, add Combine Text with Repeat Results, separated by New Lines.",
+  "Repeat steps 2 to 5 with Type set to Active Energy. In its Text action type KCAL, a space, Repeat Item \u203a Value, a space, Repeat Item \u203a Unit, a space, then the Start Date in ISO 8601.",
+  "Add a Text action holding both Combined Texts on separate lines, then Copy to Clipboard, then Show Notification saying Copied, open Rakk.",
+  "After a workout: unlock your phone, run Rakk Health (from the Shortcuts app, a widget or Siri), open Rakk, finish or open the session, and tap Paste from Shortcut.",
+  "Optional: in the Automation tab, add Apple Watch Workout \u203a Ends \u203a Run Immediately with this shortcut, so it copies on its own. If your phone is locked when the workout ends, Health may refuse, so run it by hand then."
+];
+function openShortcutGuide(){
+  prepSheet("Set up the Rakk Health shortcut","One-time setup, about 5 minutes",
+    "Shortcuts can read your Apple Watch heart rate and calories from Apple Health. This shortcut copies the last 4 hours of them for Rakk to read. Nothing leaves your phone.",false);
+  document.getElementById("sheet-extra").innerHTML=`<p class="hidden-note">A one-hour session has several hundred heart-rate readings, so the shortcut can take a few seconds to run.</p><ol class="guide">${SHORTCUT_STEPS.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
+    <p class="hidden-note">The first run asks permission to read Heart Rate and Active Energy. Allow both. Each line it copies looks like <code>HR 128 2026-12-13T18:31:05-05:00</code>.</p>`;
+  openS();
+}
 function lineChart(series,opts){
   const W=560,H=200,PADL=42,PADR=12,PADT=14,PADB=26;
   const all=series.flatMap(s=>s.pts);if(!all.length)return"";
@@ -4099,7 +4268,7 @@ function lineChart(series,opts){
     if(s.dots!==false)s.pts.forEach(p=>{
       body+=`<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="3" fill="${s.color}"/>`;});
   });
-  const lab=t=>new Date(t).toLocaleDateString([],{month:"short",day:"numeric"});
+  const lab=(opts&&opts.xlab)||(t=>new Date(t).toLocaleDateString([],{month:"short",day:"numeric"}));
   const axis=`<text x="${PADL}" y="${H-7}" fill="#5F6878" font-size="10" font-family="IBM Plex Mono, monospace">${lab(x0)}</text>
     <text x="${W-PADR}" y="${H-7}" fill="#5F6878" font-size="10" font-family="IBM Plex Mono, monospace" text-anchor="end">${lab(x1)}</text>`;
   return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts&&opts.label||"Progress chart")}">${g}${body}${axis}</svg>`;
@@ -4325,7 +4494,7 @@ async function finishSession(){
     if(!LIB[id])return null;
     let vol=0,sets=0,topW=0;
     S.cur[id].forEach(x=>{const w=parseFloat(x.w),r=parseFloat(x.r);
-      if(w&&r){vol+=w*r;sets++;if(w>topW)topW=w;}});
+      if(w&&r&&!isWarm(x)){vol+=w*r;sets++;if(w>topW)topW=w;}});
     return sets?{name:LIB[id].n,vol:Math.round(vol),sets,topW}:null;
   }).filter(Boolean).sort((a,b)=>b.vol-a.vol);
 
@@ -4364,6 +4533,12 @@ async function finishSession(){
   if(!st.sets){
     const d=document.createElement("div");d.className="opt-empty";
     d.textContent="No sets logged for this session yet.";extra.appendChild(d);
+  }
+  if(sessRow){
+    const hb=document.createElement("div");hb.className="sheet-foot";
+    hb.innerHTML='<button class="btn sm ghost" id="sum-hr">Add heart rate from Apple Watch</button>';
+    extra.appendChild(hb);
+    hb.querySelector("#sum-hr").onclick=()=>openHealthImport(sessRow.id);
   }
   clearSessionClock();
   S.sessionPRs={};
