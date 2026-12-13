@@ -20,9 +20,14 @@ Settings, tap **Import**, and choose the file or paste it.
 - 147 hand-written exercises (125 with photos), plus 678 more from the open exercise catalog, searchable with photos
 - Progression prompts, PR detection, plate maths, warm-up sets and a rest timer
 - Per-exercise history, strength curves, weekly sets per muscle, bodyweight trend
-- Calorie and macro targets that calibrate from your own weigh-ins
+- Set types (warm-up, drop, to failure), RIR, set notes, supersets, left/right reps, stall and deload coaching
+- Pinned notes per exercise (seat height, pin, grip)
+- Food log: offline search of 8,387 USDA foods, barcode scanning, quick add, saved meals, copy yesterday
+- Cardio and steps, with weekly minutes against a 150 minute goal
+- Apple Watch heart rate and calories through an iOS Shortcut
+- Calorie and macro targets that calibrate from your weigh-ins and your food log
 - Keeps the screen awake during a session (recent iOS)
-- Backups as a file you can save to iCloud Drive or Files
+- Backups as a file you can save to iCloud Drive or Files, with a reminder when the last one is a week old
 
 ## Hosting
 
@@ -42,3 +47,7 @@ The extended catalog comes from [free-exercise-db](https://github.com/yuhonas/fr
 (public domain, Unlicense). Rebuild it with `python3 tools/build-catalog.py path/to/dist/exercises.json`.
 Exercise photos load from that repository and are cached on the phone after first view.
 Fonts: Barlow Condensed and IBM Plex, both under the SIL Open Font License.
+
+- Food data: USDA National Nutrient Database for Standard Reference, Release 28 (public domain), built by `tools/build-foods.py`
+- Barcode lookups: Open Food Facts (ODbL), fetched on the phone when you scan
+- Barcode reading: zxing-wasm (MIT), in `vendor/zxing`
