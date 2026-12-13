@@ -1622,6 +1622,9 @@ function ensureFx(key){
   if(!defs[id]){defs[id]=raw;try{localStorage.setItem(FX_DEFS_KEY,JSON.stringify(defs));}catch(e){}}
   return true;
 }
+/* photos for the curated library, matched by hand to free-exercise-db entries that
+   show the same movement. Left out where the catalog only has a different lift. */
+const LIB_PHOTOS={"db-bench":"Dumbbell_Bench_Press","incline-db":"Incline_Dumbbell_Press","machine-press":"Leverage_Chest_Press","bb-bench":"Barbell_Bench_Press_-_Medium_Grip","incline-bb":"Barbell_Incline_Bench_Press_-_Medium_Grip","smith-incline":"Smith_Machine_Incline_Bench_Press","weighted-dip":"Dips_-_Chest_Version","push-up":"Pushups","db-sp":"Dumbbell_Shoulder_Press","machine-sp":"Machine_Shoulder_Military_Press","smith-sp":"Smith_Machine_Overhead_Shoulder_Press","ohp":"Standing_Military_Press","pec-deck":"Butterfly","cable-fly":"Cable_Crossover","low-cable-fly":"Low_Cable_Crossover","db-fly":"Incline_Dumbbell_Flyes","lat-pulldown":"Wide-Grip_Lat_Pulldown","neutral-pulldown":"Close-Grip_Front_Lat_Pulldown","assisted-pullup":"Band_Assisted_Pull-Up","pullup":"Weighted_Pull_Ups","straight-arm":"Straight-Arm_Pulldown","chest-row":"Dumbbell_Incline_Row","tbar-row":"Lying_T-Bar_Row","seated-cable":"Seated_Cable_Rows","machine-row":"Leverage_Iso_Row","db-row":"One-Arm_Dumbbell_Row","bb-row":"Bent_Over_Barbell_Row","rev-pec-deck":"Reverse_Machine_Flyes","face-pull":"Face_Pull","cable-rear":"Cable_Rear_Delt_Fly","db-rear-fly":"Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench","db-lateral":"Side_Lateral_Raise","cable-lateral":"Cable_Seated_Lateral_Raise","inc-db-curl":"Incline_Dumbbell_Curl","cable-curl":"Overhead_Cable_Curl","ez-curl":"EZ-Bar_Curl","hammer":"Cable_Hammer_Curls_-_Rope_Attachment","preacher":"Preacher_Curl","spider":"Spider_Curl","oh-cable":"Cable_Rope_Overhead_Triceps_Extension","pushdown":"Triceps_Pushdown","db-oh-ext":"Standing_Dumbbell_Triceps_Extension","jm-press":"JM_Press","skullcrusher":"EZ-Bar_Skullcrusher","dip-machine":"Dip_Machine","close-grip":"Close-Grip_Barbell_Bench_Press","hack-squat":"Hack_Squat","leg-press":"Leg_Press","goblet":"Goblet_Squat","smith-squat":"Smith_Machine_Squat","back-squat":"Barbell_Squat","front-squat":"Front_Barbell_Squat","rev-lunge":"Dumbbell_Rear_Lunge","bulgarian":"Split_Squat_with_Dumbbells","step-up":"Dumbbell_Step_Ups","walking-lunge":"Bodyweight_Walking_Lunge","pull-through":"Pull_Through","hip-thrust":"Barbell_Hip_Thrust","back-ext":"Hyperextensions_Back_Extensions","ghr":"Glute_Ham_Raise","rdl":"Romanian_Deadlift","trap-dl":"Trap_Bar_Deadlift","seated-curl":"Seated_Leg_Curl","lying-curl":"Lying_Leg_Curls","standing-curl":"Standing_Leg_Curl","nordic":"Natural_Glute_Ham_Raise","leg-ext":"Leg_Extensions","single-ext":"Single-Leg_Leg_Extension","sissy":"Weighted_Sissy_Squat","kickback":"Glute_Kickback","abduction":"Thigh_Abductor","glute-bridge":"Barbell_Glute_Bridge","standing-calf":"Standing_Calf_Raises","seated-calf":"Seated_Calf_Raise","press-calf":"Calf_Press_On_The_Leg_Press_Machine","smith-calf":"Smith_Machine_Calf_Raise","pallof":"Pallof_Press","dead-bug":"Dead_Bug","hang-leg-raise":"Hanging_Leg_Raise","ab-wheel":"Ab_Roller","plank":"Plank","side-plank":"Side_Bridge","woodchop":"Standing_Cable_Wood_Chop","landmine-twist":"Landmine_180s","reverse-crunch":"Reverse_Crunch","machine-crunch":"Ab_Crunch_Machine","cable-crunch":"Cable_Crunch","decline-situp":"Decline_Crunch","cable-press":"Standing_Cable_Chest_Press","single-db-press":"One_Arm_Dumbbell_Bench_Press","decline-db":"Decline_Dumbbell_Bench_Press","floor-press":"Dumbbell_Floor_Press","arnold-press":"Arnold_Dumbbell_Press","cable-sp":"Cable_Shoulder_Press","incline-cable-fly":"Incline_Cable_Flye","single-cable-fly":"Single-Arm_Cable_Crossover","svend-press":"Svend_Press","chin-up":"Chin-Up","single-pulldown":"One_Arm_Lat_Pulldown","wide-pulldown":"Wide-Grip_Lat_Pulldown","chest-support-row":"Leverage_Iso_Row","cable-row-single":"Seated_One-arm_Cable_Pulley_Rows","inverted-row":"Inverted_Row","incline-rear-fly":"Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench","band-pullapart":"Band_Pull_Apart","plate-raise":"Front_Plate_Raise","bent-cable-lateral":"Bent_Over_Low-Pulley_Side_Lateral","drag-curl":"Drag_Curl","cable-rope-hammer":"Cable_Hammer_Curls_-_Rope_Attachment","concentration-curl":"Concentration_Curls","bench-dip":"Bench_Dips","rope-pushdown":"Triceps_Pushdown_-_Rope_Attachment","leg-press-single":"Leg_Press","single-press":"Leg_Press","single-rdl":"Kettlebell_One-Legged_Deadlift","good-morning-band":"Band_Good_Morning","single-lying-curl":"Lying_Leg_Curls","stability-ball-curl":"Ball_Leg_Curl","single-glute-bridge":"Single_Leg_Glute_Bridge","band-walk":"Monster_Walk","donkey-calf":"Donkey_Calf_Raises","single-calf":"Standing_Dumbbell_Calf_Raise","bulgarian-smith":"Smith_Single-Leg_Split_Squat","reverse-hyper":"Reverse_Hyperextension","hanging-knee":"Hanging_Leg_Raise"};
 /* register every catalog exercise the data refers to; returns how many were new */
 function registerUsedFx(){
   const keys=new Set();
@@ -2688,14 +2691,20 @@ function progressionNudge(sl,id,last){
   return el;
 }
 
+function photosHTML(id){
+  const ex=LIB[id];
+  const srcs=ex.fx?ex.img.slice(0,2):(LIB_PHOTOS[id]?[LIB_PHOTOS[id]+"/0.jpg",LIB_PHOTOS[id]+"/1.jpg"]:[]);
+  if(!srcs.length)return"";
+  return `<div class="fx-photos">${srcs.map((src,k)=>
+    `<img src="${FX_IMG+esc(src)}" alt="${esc(ex.n)}, ${k?"end":"start"} position" loading="lazy" onerror="this.remove()">`).join("")}</div>`;
+}
 function howToHTML(id){
   const ex=LIB[id],pat=PATTERNS[ex.p];
   if(ex.fx){
     const q2=encodeURIComponent(ex.n+" proper form tutorial");
-    const photos=ex.img.slice(0,2).map((src,k)=>
-      `<img src="${FX_IMG+esc(src)}" alt="${esc(ex.n)}, ${k?"end":"start"} position" loading="lazy" onerror="this.remove()">`).join("");
+    const photos=photosHTML(id);
     return `<div class="how-body">
-      ${photos?`<div class="fx-photos">${photos}</div>`:""}
+      ${photos}
       ${muscleMap(ex.mp,ex.ms)}
       ${ex.ins.length?`<h5>How to do it</h5><ol>${ex.ins.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:""}
       <a class="demo-link" href="https://www.youtube.com/results?search_query=${q2}" target="_blank" rel="noopener">Watch a demo on YouTube \u2197</a>
@@ -2706,12 +2715,13 @@ function howToHTML(id){
     ?`<h5>Set-up \u2014 ${esc(ex.n)}</h5><ol>${ex.h.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:"";
   const q=encodeURIComponent(ex.n+" proper form tutorial");
   return `<div class="how-body">
+    ${photosHTML(id)}
     ${muscleMap(pat.prim,pat.sec)}
     ${specific}
     <h5>Executing the rep</h5><ol>${pat.how.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
     <h5>Common mistakes</h5><ul class="miss">${pat.miss.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
     <a class="demo-link" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Watch a demo on YouTube \u2197</a>
-    <p class="how-note">The map shows which muscles the movement trains, not the movement itself. If a lift is new to you, watch a demo first, then film a set from the side and compare.</p>
+    <p class="how-note">${LIB_PHOTOS[id]?"Photos come from the public-domain free-exercise-db and load the first time you open them with a connection. ":""}The map shows which muscles the movement trains, not the movement itself. If a lift is new to you, watch a demo first, then film a set from the side and compare.</p>
   </div>`;
 }
 /* ---- every past session of one exercise, newest first ---- */

@@ -17,7 +17,7 @@ Settings, tap **Import**, and choose the file or paste it.
 ## What's in it
 
 - Three programmes (beginner, intermediate, advanced) with swaps, focus blocks and joint filters
-- 147 hand-written exercises, plus 678 more from the open exercise catalog, searchable with photos
+- 147 hand-written exercises (125 with photos), plus 678 more from the open exercise catalog, searchable with photos
 - Progression prompts, PR detection, plate maths, warm-up sets and a rest timer
 - Per-exercise history, strength curves, weekly sets per muscle, bodyweight trend
 - Calorie and macro targets that calibrate from your own weigh-ins
