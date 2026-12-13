@@ -889,6 +889,36 @@ body.timing{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .vscale{min-height:18px}
 .vscale b{position:absolute;top:-2px;transform:translateX(-50%);font-weight:400;
   font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--dim)}
+
+/* ---------- set types, RIR, notes, sides ---------- */
+.set-row button.set-idx{background:transparent;border:1px solid transparent;border-radius:var(--radius);
+  min-height:40px;flex:0 0 24px;padding:0;cursor:pointer;color:var(--dim);font-family:"IBM Plex Mono",monospace;font-size:11px}
+.set-row button.set-idx:active{border-color:var(--line)}
+.set-row.k-w button.set-idx{color:#7FA7E6}
+.set-row.k-d button.set-idx{color:#E5B015}
+.set-row.k-f button.set-idx{color:#E0857D}
+.set-row.k-w input{opacity:.7}
+.f-q{flex:0 0 46px;min-width:0;text-align:center}
+.set-row input.f-q::placeholder{font-size:11px}
+.set-row.lr .f-r{flex:.7;min-width:0}
+.set-row input{min-width:0}
+.set-note{margin:-2px 0 4px 32px;font-size:12.5px;color:#C2C8D2;font-style:italic;cursor:pointer}
+.set-note-label{display:block;margin-top:18px;font-size:12px;color:var(--muted)}
+.set-note-in{margin-top:6px;min-height:72px}
+.hk-w{color:#7FA7E6}.hk-d{color:#E5B015}.hk-f{color:#E0857D}
+.tools .mini[aria-pressed="true"]{color:#12151A;background:var(--chalk);border-color:var(--chalk)}
+
+/* ---------- supersets ---------- */
+.exercise.in-ss{border-left:3px solid var(--ss);padding-left:12px}
+.ss-tag{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.04em;color:var(--bone);
+  display:inline-block;margin-bottom:8px;padding:2px 7px;border-radius:var(--radius);
+  background:color-mix(in srgb,var(--ss) 28%,transparent)}
+
+/* ---------- coaching banner (deload) ---------- */
+.coach{margin:14px 0 4px;padding:14px 15px;border:1px solid #5C4A12;border-radius:var(--radius);background:#1E1B10}
+.coach b{font-weight:600}
+.coach p{font-size:13.5px;color:#D9CFA8;margin-top:6px;line-height:1.5}
+.nudge.stall{border-color:#4A2B27;background:#1F1614}
 </style>
 </head>
 <body>
@@ -930,6 +960,7 @@ body.timing{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
       <span class="sb-save" id="sb-save"></span><span class="sb-sync" id="sb-sync"></span></div>
   </div>
 
+  <div id="coach"></div>
   <main id="session"></main>
   <div class="hidden-bar" id="hidden-bar"></div>
 
@@ -2357,11 +2388,10 @@ function loadSession(){
   if(s){
     live(D.sets).filter(x=>x.session_id===s.id).forEach(x=>{
       if(!S.cur[x.exercise_key])S.cur[x.exercise_key]=[];
-      S.cur[x.exercise_key][x.set_index]={
-        w:x.weight==null?"":String(x.weight),r:x.reps==null?"":String(x.reps),done:!!x.completed};
+      S.cur[x.exercise_key][x.set_index]=setFromRow(x);
     });
     Object.keys(S.cur).forEach(k=>{
-      for(let i=0;i<S.cur[k].length;i++)if(!S.cur[k][i])S.cur[k][i]={w:"",r:"",done:false};});
+      for(let i=0;i<S.cur[k].length;i++)if(!S.cur[k][i])S.cur[k][i]=blankSet();});
   }
   document.getElementById("note").value=s?(s.note||""):"";
 }
@@ -2411,10 +2441,15 @@ async function saveSession(silent){
   tombstone(D.sets,x=>x.session_id===sess.id);
   Object.keys(S.cur).forEach(exKey=>{
     S.cur[exKey].forEach((st,i)=>{
-      if(st.w===""&&st.r===""&&!st.done)return;
-      D.sets.push({id:uid(),session_id:sess.id,exercise_key:exKey,set_index:i,
-        weight:st.w===""?null:Number(st.w),reps:st.r===""?null:Number(st.r),
-        completed:!!st.done,updated_at:now(),deleted:false});
+      if(st.w===""&&st.r===""&&!st.done&&!st.k&&!st.note&&!st.rir&&!st.rl&&!st.rr)return;
+      const num=v=>v===""||v==null?null:Number(v);
+      const row={id:uid(),session_id:sess.id,exercise_key:exKey,set_index:i,
+        weight:num(st.w),reps:num(st.r),completed:!!st.done,updated_at:now(),deleted:false};
+      if(num(st.rir)!=null)row.rir=num(st.rir);
+      if(st.k)row.kind=st.k;
+      if(st.note)row.note=st.note;
+      if(num(st.rl)!=null||num(st.rr)!=null){row.reps_l=num(st.rl);row.reps_r=num(st.rr);}
+      D.sets.push(row);
     });
   });
   D.sets=D.sets.filter(x=>!(x.deleted&&x.session_id===sess.id));
@@ -2426,6 +2461,17 @@ async function saveSession(silent){
   render();buildLiftPicker();syncNote();
 }
 
+/* one stored set row -> the in-memory shape the UI edits.
+   k: "" working, "w" warm-up, "d" drop set, "f" to failure.
+   rl/rr: reps per side when an exercise logs left and right separately;
+   r is then the weaker side, so progression and records stay honest. */
+const blankSet=()=>({w:"",r:"",done:false,rir:"",k:"",note:"",rl:"",rr:""});
+function setFromRow(x){
+  const str=v=>v==null?"":String(v);
+  return{w:str(x.weight),r:str(x.reps),done:!!x.completed,rir:str(x.rir),k:x.kind||"",
+    note:x.note||"",rl:str(x.reps_l),rr:str(x.reps_r)};
+}
+const isWarm=x=>x&&(x.k==="w"||x.kind==="w");
 /* legacy-shaped index so the chart + history code reads one way */
 function logIndex(){
   if(S._logCache)return S._logCache;
@@ -2433,11 +2479,10 @@ function logIndex(){
   live(D.sessions).forEach(s=>{
     const entries={};
     live(D.sets).filter(x=>x.session_id===s.id).forEach(x=>{
-      (entries[x.exercise_key]=entries[x.exercise_key]||[])[x.set_index]={
-        w:x.weight==null?"":String(x.weight),r:x.reps==null?"":String(x.reps),done:!!x.completed};
+      (entries[x.exercise_key]=entries[x.exercise_key]||[])[x.set_index]=setFromRow(x);
     });
     Object.keys(entries).forEach(k=>{for(let i=0;i<entries[k].length;i++)
-      if(!entries[k][i])entries[k][i]={w:"",r:"",done:false};});
+      if(!entries[k][i])entries[k][i]=blankSet();});
     out[s.id]={date:s.date,prog:s.program_key,day:s.day_key,unit:s.unit,entries,note:s.note};
   });
   return S._logCache=out;
@@ -2453,7 +2498,7 @@ function lastFor(id){
   }).sort((a,b)=>idx[b].date.localeCompare(idx[a].date));
   if(!ks.length)return null;
   const s=idx[ks[0]];
-  return{date:s.date,unit:s.unit||"lb",sets:s.entries[id].filter(x=>x.w)};
+  return{date:s.date,unit:s.unit||"lb",sets:s.entries[id].filter(x=>x.w&&!isWarm(x))};
 }
 
 /* ==========================================================
@@ -2495,7 +2540,8 @@ function render(){
     PROGRAMS[progKey()].name+" \u00b7 "+(dayKeys().length-1)+" days";
 
   const host=document.getElementById("session");host.innerHTML="";
-  const slots=slotsFor(S.day);
+  const slots=orderForSupersets(slotsFor(S.day));
+  paintCoach();
   let lastBlock=null;
   slots.forEach((sl,i)=>{
     if(sl.block&&sl.block!==lastBlock){
@@ -2537,19 +2583,22 @@ function focusOptions(dk){
 
 function exerciseEl(sl,i){
   const id=exFor(sl),ex=LIB[id];
-  if(!S.cur[id])S.cur[id]=Array.from({length:sl.s},()=>({w:"",r:"",done:false}));
-  while(S.cur[id].length<sl.s)S.cur[id].push({w:"",r:"",done:false});
+  const nSets=effSets(sl),grp=groupInfo(sl),lr=sidesOn(id);
+  if(!S.cur[id])S.cur[id]=Array.from({length:nSets},blankSet);
+  while(S.cur[id].length<nSets)S.cur[id].push(blankSet());
   const last=lastFor(id),swapped=!!swapFor(sl);
 
   const el=document.createElement("section");
-  el.className="exercise"+(sl.block?" added":"");
+  el.className="exercise"+(sl.block?" added":"")+(grp?" in-ss":"");
+  if(grp)el.style.setProperty("--ss",grp.color);
   el.innerHTML=`
+    ${grp?`<div class="ss-tag">Superset ${grp.letter} \u00b7 ${grp.pos+1} of ${grp.size}</div>`:""}
     <div class="ex-head">
       <span class="ex-num">${String(i+1).padStart(2,"0")}</span>
       <div class="ex-title"><h3 class="ex-name">${esc(ex.n)}</h3></div>
       <button class="swap-btn${swapped?" changed":""}">${swapped?"Swapped":"Swap"}</button>
     </div>
-    <div class="ex-meta"><b>${sl.s} \u00d7 ${sl.r}</b> \u00b7 RIR ${sl.rir} \u00b7 rest ${sl.rest}</div>
+    <div class="ex-meta"><b>${nSets} \u00d7 ${sl.r}</b> \u00b7 RIR ${deloadOn()?sl.rir+2:sl.rir} \u00b7 rest ${sl.rest}${deloadOn()?" \u00b7 deload":""}${lr?" \u00b7 reps per side":""}</div>
     <p class="ex-cue">${esc(ex.c||"")}</p>`;
   el.querySelector(".swap-btn").onclick=()=>openSwap(sl);
 
@@ -2573,6 +2622,17 @@ function exerciseEl(sl,i){
   if(last){
     const hBtn=document.createElement("button");hBtn.className="mini";hBtn.textContent="History";
     hBtn.onclick=()=>openHistory(id);tools.appendChild(hBtn);
+  }
+  const ssBtn=document.createElement("button");ssBtn.className="mini";
+  ssBtn.textContent=grp?"Unlink superset":"Superset";
+  ssBtn.onclick=()=>{if(grp){unlinkSuperset(sl);render();setStatus(ex.n+" is no longer in a superset");}else openSuperset(sl);};
+  tools.appendChild(ssBtn);
+  if(lr||looksUnilateral(id)){
+    const lrBtn=document.createElement("button");lrBtn.className="mini";
+    lrBtn.textContent="Left / right";lrBtn.setAttribute("aria-pressed",lr);
+    lrBtn.onclick=()=>{toggleSides(id);render();
+      setStatus(sidesOn(id)?ex.n+": log each side separately":ex.n+": one rep count per set");};
+    tools.appendChild(lrBtn);
   }
   const rmBtn=document.createElement("button");
   rmBtn.className="mini danger";rmBtn.textContent="Remove";
@@ -2614,31 +2674,49 @@ function exerciseEl(sl,i){
     d.innerHTML=`<span class="tag">Last ${last.date}</span><span class="val">${
       last.sets.map(s=>esc(s.w)+"\u00d7"+esc(s.r)).join("  ")} ${last.unit}</span>`;
     el.appendChild(d);
-    const n=progressionNudge(sl,id,last);
+    const n=deloadOn()?null:(progressionNudge(sl,id,last)||stallNudge(sl,id));
     if(n)el.appendChild(n);
   }
 
   const wrap=document.createElement("div");wrap.className="sets";
-  S.cur[id].slice(0,sl.s).forEach((st,j)=>{
+  S.cur[id].slice(0,nSets).forEach((st,j)=>{
     const prev=last&&last.sets[j];
-    const row=document.createElement("div");row.className="set-row";
+    const row=document.createElement("div");row.className="set-row"+(st.k?" k-"+st.k:"")+(lr?" lr":"");
+    const repsIn=lr
+      ?`<input class="f-r f-l" type="number" inputmode="numeric" placeholder="L" value="${esc(st.rl)}" aria-label="Set ${j+1} reps, left">
+        <input class="f-r f-rr" type="number" inputmode="numeric" placeholder="R" value="${esc(st.rr)}" aria-label="Set ${j+1} reps, right">`
+      :`<input class="f-r" type="number" inputmode="numeric" placeholder="${prev?esc(prev.r):"reps"}" value="${esc(st.r)}" aria-label="Set ${j+1} reps">`;
     row.innerHTML=`
-      <span class="set-idx">${j+1}</span>
+      <button type="button" class="set-idx" aria-label="Set ${j+1}: ${esc(KIND_NAME[st.k||""])}. Change set type or add a note">${st.k?st.k.toUpperCase():j+1}</button>
       ${last?`<span class="prev-cell">${prev?esc(prev.w)+"\u00d7"+esc(prev.r):""}</span>`:""}
       <input class="f-w" type="number" inputmode="decimal" step="0.5" placeholder="${prev?esc(prev.w):"wt"}" value="${esc(st.w)}" aria-label="Set ${j+1} weight">
-      <span class="unit-hint">${unit()}</span>
-      <input class="f-r" type="number" inputmode="numeric" placeholder="${prev?esc(prev.r):"reps"}" value="${esc(st.r)}" aria-label="Set ${j+1} reps">
+      ${lr?"":`<span class="unit-hint">${unit()}</span>`}
+      ${repsIn}
+      <input class="f-q" type="number" inputmode="numeric" min="0" max="10" placeholder="RIR" value="${esc(st.rir)}" aria-label="Set ${j+1} reps in reserve">
       <button class="done" aria-pressed="${st.done}" aria-label="Mark set ${j+1} complete"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>`;
-    const[wIn,rIn]=row.querySelectorAll("input"),btn=row.querySelector(".done");
-    wIn.oninput=()=>{st.w=wIn.value;ensureSessionStarted();drawStrips();beat(row,st,prev);checkPR(id,st,row);tally();scheduleAutosave();
+    const wIn=row.querySelector(".f-w"),qIn=row.querySelector(".f-q"),btn=row.querySelector(".done");
+    const touched=()=>{ensureSessionStarted();beat(row,st,prev);checkPR(id,st,row);tally();scheduleAutosave();};
+    wIn.oninput=()=>{st.w=wIn.value;drawStrips();touched();
       if(wu.style.display!=="none")renderWarmup(wu,id,S.cur[id]);};
-    rIn.oninput=()=>{st.r=rIn.value;ensureSessionStarted();beat(row,st,prev);checkPR(id,st,row);tally();scheduleAutosave();};
+    if(lr){
+      const lIn=row.querySelector(".f-l"),rrIn=row.querySelector(".f-rr");
+      const sync=()=>{st.rl=lIn.value;st.rr=rrIn.value;
+        const a=parseFloat(st.rl),b=parseFloat(st.rr);
+        st.r=isNaN(a)&&isNaN(b)?"":String(isNaN(a)?b:isNaN(b)?a:Math.min(a,b));touched();};
+      lIn.oninput=sync;rrIn.oninput=sync;
+    }else{
+      const rIn=row.querySelector(".f-r");rIn.oninput=()=>{st.r=rIn.value;touched();};
+    }
+    qIn.oninput=()=>{st.rir=qIn.value;ensureSessionStarted();scheduleAutosave();};
+    row.querySelector(".set-idx").onclick=()=>openSetSheet(id,j,sl);
     btn.onclick=()=>{st.done=!st.done;btn.setAttribute("aria-pressed",st.done);
       ensureSessionStarted();
       paintLoad();
-      if(st.done){checkPR(id,st,row);if(P().rest_timer)startTimer(sl.rest,ex.n,j+1,sl.s);}
+      if(st.done){checkPR(id,st,row);afterSetDone(sl,id,j,nSets);}
       scheduleAutosave();};
     beat(row,st,prev);checkPR(id,st,row);wrap.appendChild(row);
+    if(st.note){const n=document.createElement("div");n.className="set-note";n.textContent=st.note;
+      n.onclick=()=>openSetSheet(id,j,sl);wrap.appendChild(n);}
   });
   el.appendChild(wrap);
 
@@ -2675,18 +2753,211 @@ function renderWarmup(box,id,sets){
     <div class="warmup-row"><span>Rest 45\u201360 s between warm-ups. These aren't working sets \u2014 don't log them.</span></div>`;
 }
 
+/* ==========================================================
+   SET TYPES, SUPERSETS, SIDES
+   ========================================================== */
+const KIND_NAME={"":"Working set",w:"Warm-up",d:"Drop set",f:"To failure"};
+const KIND_HELP={"":"Counts toward progress, records and weekly volume.",
+  w:"Lighter prep set. Left out of records, volume and progression.",
+  d:"Straight after the set before it with the weight stripped. No rest before it.",
+  f:"Taken to the point where another rep wasn't possible."};
+function openSetSheet(id,j,sl){
+  const st=S.cur[id][j];if(!st)return;
+  prepSheet("Set "+(j+1)+" · "+LIB[id].n,"Set type and note","",false);
+  const box=document.getElementById("sheet-extra");
+  box.innerHTML=`<div class="opt-list">${Object.keys(KIND_NAME).map(k=>
+    `<button class="opt" data-k="${k}" aria-pressed="${(st.k||"")===k}"><div class="on">${KIND_NAME[k]}</div>
+      <div class="oc">${KIND_HELP[k]}</div></button>`).join("")}</div>
+    <label class="set-note-label" for="set-note-in">Note for this set</label>
+    <textarea class="session-note set-note-in" id="set-note-in" placeholder="e.g. paused reps, left knee felt off, belt on">${esc(st.note||"")}</textarea>
+    <div class="sheet-foot"><button class="btn sm" id="set-done">Done</button></div>`;
+  box.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
+    st.k=b.dataset.k;box.querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    ensureSessionStarted();scheduleAutosave();});
+  const ta=document.getElementById("set-note-in");
+  ta.oninput=()=>{st.note=ta.value.trim();ensureSessionStarted();scheduleAutosave();};
+  document.getElementById("set-done").onclick=()=>{closeSheet();render();};
+  openS();
+}
+/* what happens after a set is ticked: rest, or go straight on */
+function afterSetDone(sl,id,j,n){
+  if(!P().rest_timer)return;
+  const set=S.cur[id],next=set[j+1];
+  if(next&&j+1<n&&next.k==="d"){showToast("Drop set next — strip the weight and go, no rest");return;}
+  const g=groupInfo(sl);
+  if(g&&g.pos<g.size-1){
+    const nx=LIB[exFor(g.slots[g.pos+1])];
+    showToast(`Superset ${g.letter} — ${nx?nx.n:"next exercise"} now, no rest`);return;}
+  startTimer(isWarm(set[j])?"60 s":sl.rest,g?"Superset "+g.letter:LIB[id].n,j+1,n);
+}
+const SS_COLORS=["var(--p45)","var(--p35)","var(--p10)","var(--p25)"];
+const ssKey=dk=>progKey()+"|"+dk;
+function rawGroups(dk){D.meta.ss=D.meta.ss||{};return D.meta.ss[ssKey(dk)]||[];}
+/* groups as they apply today: members that no longer exist drop out, singletons dissolve */
+function groupsFor(dk){
+  const slots=slotsFor(dk),bykey={};slots.forEach(x=>bykey[slotKey(x)]=x);
+  return rawGroups(dk).map(g=>g.filter(k=>bykey[k])).filter(g=>g.length>1)
+    .map(g=>g.map(k=>bykey[k]));
+}
+function groupInfo(sl){
+  const gs=groupsFor(S.day),k=slotKey(sl);
+  for(let i=0;i<gs.length;i++){const pos=gs[i].findIndex(x=>slotKey(x)===k);
+    if(pos>=0)return{letter:String.fromCharCode(65+i),color:SS_COLORS[i%SS_COLORS.length],pos,size:gs[i].length,slots:gs[i]};}
+  return null;
+}
+function saveGroups(dk,groups){D.meta.ss=D.meta.ss||{};D.meta.ss[ssKey(dk)]=groups;D.meta.updated_at=now();persistConfig();}
+function linkSuperset(a,b){
+  const ka=slotKey(a),kb=slotKey(b),order=slotsFor(S.day).map(slotKey);
+  let gs=rawGroups(S.day).map(g=>g.slice());
+  const ga=gs.find(g=>g.includes(ka)),gb=gs.find(g=>g.includes(kb));
+  if(ga&&gb&&ga!==gb){ga.push(...gb);gs=gs.filter(g=>g!==gb);}
+  else if(ga){if(!ga.includes(kb))ga.push(kb);}
+  else if(gb){gb.push(ka);}
+  else gs.push([ka,kb]);
+  gs.forEach(g=>g.sort((x,y)=>order.indexOf(x)-order.indexOf(y)));
+  saveGroups(S.day,gs);
+}
+function unlinkSuperset(sl){
+  const k=slotKey(sl);
+  saveGroups(S.day,rawGroups(S.day).map(g=>g.filter(x=>x!==k)).filter(g=>g.length>1));
+}
+function openSuperset(sl){
+  prepSheet("Superset "+LIB[exFor(sl)].n,"Pick the exercise to pair it with",
+    "You do one set of each back to back, then rest. The rest timer only starts after the last exercise in the pair.",false);
+  const list=document.getElementById("opt-list"),k=slotKey(sl);
+  slotsFor(S.day).filter(x=>slotKey(x)!==k).forEach(x=>{
+    const e=LIB[exFor(x)],g=groupInfo(x);
+    const b=document.createElement("button");b.className="opt";
+    b.innerHTML=`<div class="on">${esc(e.n)}${g?`<span class="badge other">Superset ${g.letter}</span>`:""}</div>
+      <div class="oc">${esc(PATTERNS[e.p].label)}</div>`;
+    b.onclick=()=>{linkSuperset(sl,x);closeSheet();render();setStatus("Superset set up");};
+    list.appendChild(b);
+  });
+  openS();
+}
+/* show superset members together, in the place of the group's first member */
+function orderForSupersets(slots){
+  const gs=groupsFor(S.day);if(!gs.length)return slots;
+  const keyOf=new Map(gs.flatMap(g=>g.map(x=>[slotKey(x),g])));
+  const out=[],seen=new Set();
+  slots.forEach(x=>{const k=slotKey(x);if(seen.has(k))return;
+    const g=keyOf.get(k);
+    if(g)g.forEach(m=>{const mk=slotKey(m),real=slots.find(y=>slotKey(y)===mk);
+      if(real&&!seen.has(mk)){seen.add(mk);out.push(real);}});
+    else{seen.add(k);out.push(x);}});
+  return out;
+}
+function sidesOn(id){return!!(D.meta.lr&&D.meta.lr[id]);}
+function looksUnilateral(id){
+  const e=LIB[id];
+  return e.p==="unilateral"||/single|one[- ]arm|one[- ]leg|unilateral|split squat|lunge|step[- ]?(up|down)|kickback|concentration|katana|cross-body/i.test(e.n);
+}
+function toggleSides(id){
+  D.meta.lr=D.meta.lr||{};
+  if(D.meta.lr[id])delete D.meta.lr[id];
+  else{D.meta.lr[id]=true;(S.cur[id]||[]).forEach(st=>{if(st.r&&!st.rl&&!st.rr){st.rl=st.r;st.rr=st.r;}});}
+  D.meta.updated_at=now();persistConfig();scheduleAutosave();
+}
+
+/* ==========================================================
+   STALLS + DELOADS
+   ========================================================== */
+const sessionsFor=id=>Object.entries(logIndex())
+  .filter(([sid,s])=>s.entries[id]&&s.entries[id].some(x=>x.w&&x.r&&!isWarm(x)))
+  .map(([sid,s])=>{let best=0,top=0;
+    s.entries[id].forEach(x=>{if(isWarm(x))return;const w=toDisp(parseFloat(x.w),s.unit||"lb"),r=parseFloat(x.r);
+      if(!w||!r)return;if(r<=15){const v=e1rm(w,r);if(v>best)best=v;}if(w>top)top=w;});
+    return{id:sid,date:s.date,best,top};})
+  .sort((a,b)=>a.date.localeCompare(b.date));
+/* stalled: the last three sessions didn't beat the best estimated max set before them */
+function stallFor(id,beforeDate){
+  const curId=(findSession(S.date,progKey(),S.day)||{}).id;
+  const pts=sessionsFor(id).filter(p=>p.id!==curId&&(!beforeDate||p.date<=beforeDate)&&p.best);
+  if(pts.length<4)return null;
+  const recent=pts.slice(-3),prior=Math.max(...pts.slice(0,-3).map(p=>p.best));
+  if(Math.max(...recent.map(p=>p.best))>prior*1.005)return null;
+  return{last:pts[pts.length-1],prior};
+}
+function stallNudge(sl,id){
+  const st=stallFor(id,S.date);if(!st||!st.last.top)return null;
+  const reset=roundTo(st.last.top*0.9);if(!reset)return null;
+  const el=document.createElement("div");el.className="nudge stall";
+  el.innerHTML=`<span>No progress on this lift in your last 3 sessions. Reset to <b>${reset} ${unit()}</b>, about 10% lighter, and build back up.</span><button type="button">Fill in</button>`;
+  el.querySelector("button").onclick=()=>{
+    S.cur[id]=S.cur[id].map(x=>Object.assign({},x,{w:isWarm(x)?x.w:String(reset),done:false}));
+    render();setStatus("Loaded "+reset+" "+unit()+" — not yet saved");};
+  return el;
+}
+function addDays(key,n){const d=dParse(key);d.setDate(d.getDate()+n);return dKey(d);}
+function deloadOn(){const m=D.meta;return!!(m.deload_until&&m.deload_from<=S.date&&S.date<=m.deload_until);}
+function effSets(sl){return deloadOn()?Math.max(1,Math.ceil(sl.s/2)):sl.s;}
+function startDeload(){
+  const t=todayKey();Object.assign(D.meta,{deload_from:t,deload_until:addDays(t,6),last_deload:t,updated_at:now()});
+  persistConfig();render();setStatus("Deload week on until "+D.meta.deload_until);
+}
+function endDeload(){
+  Object.assign(D.meta,{deload_until:addDays(todayKey(),-1),updated_at:now()});persistConfig();render();setStatus("Deload ended");
+}
+/* why a deload might be due: several stalled lifts, or a long run of hard weeks */
+function deloadReasons(){
+  const t=todayKey(),since=addDays(t,-21),ids=new Set();
+  live(D.sessions).filter(s=>s.date>=since).forEach(s=>
+    live(D.sets).filter(x=>x.session_id===s.id&&LIB[x.exercise_key]).forEach(x=>ids.add(x.exercise_key)));
+  const stalled=[...ids].filter(id=>stallFor(id,t)).map(id=>LIB[id].n);
+  const from=D.meta.last_deload||"0000";
+  const weeks=new Set(live(D.sessions).filter(s=>s.date>from&&sessionSummaries()[s.date])
+    .map(s=>dKey(mondayOf(dParse(s.date)))));
+  const out=[];
+  if(stalled.length>=3)out.push(`${stalled.length} lifts have stalled: ${stalled.slice(0,3).join(", ")}${stalled.length>3?" and more.":"."}`);
+  if(weeks.size>=8)out.push(`You've trained ${weeks.size} weeks since your last deload.`);
+  return out;
+}
+function paintCoach(){
+  const box=document.getElementById("coach");if(!box)return;
+  box.innerHTML="";box.className="";
+  if(deloadOn()){
+    box.className="coach";
+    box.innerHTML=`<b>Deload week, until ${esc(dParse(D.meta.deload_until).toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"}))}</b>
+      <p>Half the sets, the same or slightly lighter weights, and stop 3 to 4 reps short of failure. Fatigue drops, strength stays.</p>
+      <div class="install-act"><button class="btn sm ghost" id="dl-end">End deload</button></div>`;
+    box.querySelector("#dl-end").onclick=endDeload;return;
+  }
+  if(S.date!==todayKey())return;
+  if(D.meta.deload_snooze&&D.meta.deload_snooze>todayKey())return;
+  const why=deloadReasons();if(!why.length)return;
+  box.className="coach";
+  box.innerHTML=`<b>Time for a deload week?</b><p>${why.map(esc).join(" ")} A lighter week usually brings the progress back.</p>
+    <div class="install-act"><button class="btn sm" id="dl-start">Start deload week</button><button class="btn sm ghost" id="dl-snooze">Not now</button></div>`;
+  box.querySelector("#dl-start").onclick=startDeload;
+  box.querySelector("#dl-snooze").onclick=()=>{D.meta.deload_snooze=addDays(todayKey(),7);D.meta.updated_at=now();persistConfig();paintCoach();};
+}
+
 function progressionNudge(sl,id,last){
-  const top=parseInt(String(sl.r).replace(/[^0-9\u2013-]/g,"").split(/[\u2013-]/)[1]||"0",10);
-  if(!top||last.sets.length<sl.s)return null;
-  if(!last.sets.slice(0,sl.s).every(x=>parseFloat(x.r)>=top))return null;
-  const w=parseFloat(last.sets[0].w);if(!w)return null;
+  if(/s$|sec|min/i.test(String(sl.r).trim()))return null;   /* timed holds */
+  const m=String(sl.r).match(/(\d+)\s*[\u2013-]\s*(\d+)/);if(!m)return null;
+  const lo=+m[1],top=+m[2];
+  const work=last.sets.slice(0,sl.s);
+  if(work.length<sl.s)return null;
+  const w=parseFloat(work[0].w);if(!w)return null;
+  const reps=work.map(x=>parseFloat(x.r)||0);
+  const rirs=work.map(x=>parseFloat(x.rir)).filter(x=>!isNaN(x));
+  const allTop=reps.every(r=>r>=top);
+  const easy=rirs.length===work.length&&Math.min(...rirs)>=sl.rir+2&&reps.every(r=>r>=lo);
+  const grind=rirs.length&&Math.min(...rirs)<Math.max(0,sl.rir-1);
+  if(!allTop&&!easy)return null;
+  const el=document.createElement("div");el.className="nudge";
+  if(allTop&&grind){
+    el.innerHTML=`<span>You hit <b>${top}</b> on every set, but at RIR ${Math.min(...rirs)} against a target of ${sl.rir}. Repeat <b>${w} ${unit()}</b> once more before going up.</span>`;
+    return el;
+  }
   let inc=INC[(LIB[id]&&LIB[id].p)||sl.p]||5;
   if(unit()==="kg")inc=inc<=2.5?1.25:(inc<=5?2.5:5);
   const next=w+inc;
-  const el=document.createElement("div");el.className="nudge";
-  el.innerHTML=`<span>You hit <b>${top}</b> on every set last time. Move up to <b>${next} ${unit()}</b> and restart at the bottom of the range.</span><button type="button">Fill in</button>`;
+  el.innerHTML=allTop
+    ?`<span>You hit <b>${top}</b> on every set last time. Move up to <b>${next} ${unit()}</b> and restart at the bottom of the range.</span><button type="button">Fill in</button>`
+    :`<span>Last time felt easy: RIR ${Math.min(...rirs)} or more on every set against a target of ${sl.rir}. Move up to <b>${next} ${unit()}</b>.</span><button type="button">Fill in</button>`;
   el.querySelector("button").onclick=()=>{
-    S.cur[id]=S.cur[id].map(s=>({w:String(next),r:s.r,done:false}));
+    S.cur[id]=S.cur[id].map(s=>Object.assign({},s,{w:isWarm(s)?s.w:String(next),done:false}));
     render();setStatus("Loaded "+next+" "+unit()+" \u2014 not yet saved");};
   return el;
 }
@@ -2731,17 +3002,17 @@ function openHistory(id){
   const rows=Object.values(idx).filter(s=>s.entries[id]&&s.entries[id].some(x=>x.w&&x.r))
     .sort((a,b)=>b.date.localeCompare(a.date));
   let best=0;
-  rows.forEach(s=>s.entries[id].forEach(x=>{const v=e1rm(toDisp(parseFloat(x.w),s.unit||"lb"),parseFloat(x.r));
+  rows.forEach(s=>s.entries[id].forEach(x=>{if(isWarm(x))return;const v=e1rm(toDisp(parseFloat(x.w),s.unit||"lb"),parseFloat(x.r));
     if(parseFloat(x.r)<=15&&v>best)best=v;}));
   prepSheet(ex.n,rows.length+" session"+(rows.length===1?"":"s")+(best?" · best est. 1RM "+Math.round(best)+" "+unit():""),"",false);
   const box=document.getElementById("sheet-extra");
   const fmtDate=d=>dParse(d).toLocaleDateString([],{weekday:"short",month:"short",day:"numeric",year:"numeric"});
   box.innerHTML=`<div class="hist">${rows.slice(0,30).map(s=>{
     const sets=s.entries[id].filter(x=>x.w&&x.r);
-    let top=0;sets.forEach(x=>{const v=e1rm(parseFloat(x.w),parseFloat(x.r));if(v>top)top=v;});
+    let top=0;sets.forEach(x=>{if(isWarm(x))return;const v=e1rm(parseFloat(x.w),parseFloat(x.r));if(v>top)top=v;});
     const dayName=(PROGRAMS[s.prog]&&PROGRAMS[s.prog].days[s.day])?PROGRAMS[s.prog].days[s.day].name:"";
     return `<div class="hist-row"><div class="hist-d"><b>${esc(fmtDate(s.date))}</b><span>${esc(dayName)}</span></div>
-      <div class="hist-s">${sets.map(x=>`<span>${esc(x.w)}×${esc(x.r)}</span>`).join("")}<em>${esc(s.unit||"lb")}</em></div>
+      <div class="hist-s">${sets.map(x=>`<span class="${x.k?"hk-"+x.k:""}">${x.k?x.k.toUpperCase()+" ":""}${esc(x.w)}×${esc(x.r)}${x.rir!==""&&x.rir!=null?` @${esc(x.rir)}`:""}</span>`).join("")}<em>${esc(s.unit||"lb")}</em></div>
       <div class="hist-e">${Math.round(top)}<span>e1RM</span></div></div>`;}).join("")}</div>
     ${rows.length>30?`<p class="hidden-note">Showing the latest 30. The Progress tab charts all of them.</p>`:""}`;
   openS();
@@ -2797,7 +3068,7 @@ function beat(row,st,prev){
 function bestEverE1RM(id,excludeSessionId){
   let best=0;
   live(D.sets).forEach(x=>{
-    if(x.exercise_key!==id||!x.completed)return;
+    if(x.exercise_key!==id||!x.completed||isWarm(x))return;
     if(excludeSessionId&&x.session_id===excludeSessionId)return;
     if(x.weight==null||x.reps==null)return;
     const val=e1rm(x.weight,x.reps);
@@ -2807,7 +3078,7 @@ function bestEverE1RM(id,excludeSessionId){
 }
 function checkPR(id,st,row){
   row.classList.remove("is-pr");
-  if(!st.done)return;
+  if(!st.done||isWarm(st))return;
   const w=parseFloat(st.w),r=parseFloat(st.r);
   if(!w||!r)return;
   const curSessId=(findSession(S.date,progKey(),S.day)||{}).id||null;
@@ -2822,7 +3093,7 @@ function checkPR(id,st,row){
   const rows=row.parentNode?[...row.parentNode.querySelectorAll(".set-row")]:[row];
   let top=-1,topVal=best;
   (S.cur[id]||[]).forEach((x,k)=>{
-    if(!x.done)return;const v=e1rm(parseFloat(x.w),parseFloat(x.r));
+    if(!x.done||isWarm(x))return;const v=e1rm(parseFloat(x.w),parseFloat(x.r));
     if(v>topVal){topVal=v;top=k;}});
   rows.forEach((r2,k)=>r2.classList.toggle("is-pr",k===top));
   if(rows.length===1)row.classList.add("is-pr");
@@ -2868,14 +3139,14 @@ function drawStrips(){
 function tally(){
   let vol=0,sets=0;
   Object.values(S.cur).forEach(a=>a.forEach(s=>{
-    const w=parseFloat(s.w),r=parseFloat(s.r);if(w&&r){vol+=w*r;sets++;}}));
+    const w=parseFloat(s.w),r=parseFloat(s.r);if(w&&r&&!isWarm(s)){vol+=w*r;sets++;}}));
   document.getElementById("vol").textContent=sets?`${sets} sets \u00b7 ${Math.round(vol).toLocaleString()} ${unit()} volume`:"";
 }
 function sessionStats(){
   let vol=0,sets=0,exCount=0;
   Object.keys(S.cur).forEach(id=>{
     let any=false;
-    S.cur[id].forEach(s=>{const w=parseFloat(s.w),r=parseFloat(s.r);if(w&&r){vol+=w*r;sets++;any=true;}});
+    S.cur[id].forEach(s=>{const w=parseFloat(s.w),r=parseFloat(s.r);if(w&&r&&!isWarm(s)){vol+=w*r;sets++;any=true;}});
     if(any)exCount++;
   });
   return{vol:Math.round(vol),sets,exCount};
@@ -3445,6 +3716,8 @@ function openSettings(){
     <div class="set-group"><h5>Session</h5>
       ${tog("rest_timer","Rest timer","Counts down automatically when you tick a set complete.")}
       ${tog("keep_awake","Keep screen on","Stops the phone locking while a session clock is running.")}
+      <div class="toggle-row"><div class="tt"><b>Deload week</b><span>${deloadOn()?"On until "+esc(D.meta.deload_until)+".":"Half the sets and easier efforts for 7 days."}</span></div>
+        <button class="btn sm ghost" id="s-deload">${deloadOn()?"End":"Start"}</button></div>
     </div>
     <div class="set-group"><h5>Your data</h5>
       <div class="sheet-foot" style="margin-top:0">
@@ -3466,6 +3739,7 @@ function openSettings(){
     if(k==="keep_awake"){if(next&&sessionStartedAt())keepScreenOn();else releaseScreen();}
     b.setAttribute("aria-pressed",next);persistConfig();render();});
 
+  document.getElementById("s-deload").onclick=()=>{deloadOn()?endDeload():startDeload();closeSheet();};
   document.getElementById("s-export").onclick=()=>ioSheet("export");
   document.getElementById("s-import").onclick=()=>ioSheet("import");
   paintAccount();
@@ -3848,7 +4122,7 @@ function weeklySets(mon){
   const out={};VOL_ORDER.forEach(k=>out[k]=0);
   const ids=new Set(live(D.sessions).filter(s=>s.date>=start&&s.date<end).map(s=>s.id));
   live(D.sets).forEach(x=>{
-    if(!ids.has(x.session_id)||!(x.reps>0)||!LIB[x.exercise_key])return;
+    if(!ids.has(x.session_id)||!(x.reps>0)||!LIB[x.exercise_key]||isWarm(x))return;
     const m=musclesFor(x.exercise_key);
     m.prim.forEach(k=>{if(k in out)out[k]+=1;});
     m.sec.forEach(k=>{if(k in out&&!m.prim.includes(k))out[k]+=0.5;});
@@ -3915,7 +4189,7 @@ function drawLift(){
     let best=0,bw=0,br=0;
     s.entries[id].forEach(x=>{
       const w=parseFloat(x.w),r=parseFloat(x.r);
-      if(!w||!r||r>15)return;
+      if(!w||!r||r>15||isWarm(x))return;
       const e=e1rm(toDisp(w,s.unit||"lb"),r);
       if(e>best){best=e;bw=toDisp(w,s.unit||"lb");br=r;}});
     return best?{x:new Date(s.date+"T00:00:00").getTime(),y:best,w:bw,r:br,date:s.date}:null;
@@ -4030,7 +4304,7 @@ function collectPRs(){
     let top=null;
     S.cur[id].forEach(st=>{
       const w=parseFloat(st.w),r=parseFloat(st.r);
-      if(!w||!r||!st.done)return;
+      if(!w||!r||!st.done||isWarm(st))return;
       const val=e1rm(w,r);
       if(val>best&&(!top||val>top.val))top={val,w,r};
     });
@@ -4044,6 +4318,9 @@ async function finishSession(){
   const startedAt=sessionStartedAt();
   const dur=startedAt?(Date.now()-startedAt)/1000:0;
   const prs=collectPRs();
+  const sessRow=findSession(S.date,progKey(),S.day);
+  if(sessRow){if(startedAt)sessRow.started_at=new Date(startedAt).toISOString();
+    sessRow.ended_at=now();sessRow.updated_at=now();await persistTraining();}
   const perEx=Object.keys(S.cur).map(id=>{
     if(!LIB[id])return null;
     let vol=0,sets=0,topW=0;
