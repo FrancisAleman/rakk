@@ -563,7 +563,8 @@ h2,h3,h4{font-family:"Barlow Condensed",sans-serif;font-weight:600}
   .timer{left:108px}
   .toast-stack{left:108px}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Reduce Motion calms the app, but not the launch screen (it is the point of it) */
+@media (prefers-reduced-motion:reduce){*:not(#splash):not(#splash *){animation:none!important;transition:none!important}}
 
 /* ==========================================================
    Rakk visual system. Quiet graphite chrome, one chalk-yellow
@@ -1037,7 +1038,9 @@ button,input,select,textarea{font-family:inherit}
      Built from plain boxes (not SVG) so iPhone runs the motion on the GPU and
      it stays smooth while the app is still starting up underneath. It starts
      after the page has loaded, so the first frame on screen is the empty bar.
-     A tap skips it; Settings has "Replay launch screen". -->
+     A tap skips it; Settings has "Replay launch screen".
+     It plays even with iPhone's Reduce Motion on: Francis asked for the
+     plates to visibly load, and Reduce Motion was turning it into a still. -->
 <style>
 #splash{position:fixed;inset:0;z-index:9999;background:#12151A;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:26px;transition:opacity .3s ease-in}
@@ -1060,19 +1063,16 @@ button,input,select,textarea{font-family:inherit}
 @keyframes sp-in-r{0%{opacity:1;transform:translate3d(260px,0,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes sp-clamp{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
 @keyframes sp-fade{0%{opacity:0}100%{opacity:1}}
-@media (prefers-reduced-motion:reduce){#splash .sp-pl,#splash .sp-col,#splash .sp-word{animation:none!important;opacity:1;transform:none}}
 </style>
 <div id="splash" aria-hidden="true"><div class="sp-rig"><i class="sp-bar" style="left:46.9px;top:75.6px;width:226.2px;height:8.8px"></i><i class="sp-pl sp-l" style="left:83.8px;top:20.6px;width:19.4px;height:118.8px;background:#2B5CC4;animation-delay:0.10s"></i><i class="sp-pl sp-r" style="left:216.9px;top:20.6px;width:19.4px;height:118.8px;background:#2B5CC4;animation-delay:0.10s"></i><i class="sp-pl sp-l" style="left:64.4px;top:33.1px;width:16.2px;height:93.8px;background:#E5B015;animation-delay:0.48s"></i><i class="sp-pl sp-r" style="left:239.4px;top:33.1px;width:16.2px;height:93.8px;background:#E5B015;animation-delay:0.48s"></i><i class="sp-pl sp-l" style="left:48.1px;top:47.2px;width:13.1px;height:65.6px;background:#C0342C;animation-delay:0.86s"></i><i class="sp-pl sp-r" style="left:258.8px;top:47.2px;width:13.1px;height:65.6px;background:#C0342C;animation-delay:0.86s"></i><i class="sp-col" style="left:105.6px;top:67.5px;width:5.6px;height:25.0px"></i><i class="sp-col" style="left:208.8px;top:67.5px;width:5.6px;height:25.0px"></i></div><div class="sp-word">Ra<em>kk</em></div></div>
 <script>
 var RakkSplash=(function(){
   var html=document.getElementById("splash").outerHTML;
-  var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
   function run(el,wait){
     var gone=false,started=false;
     function done(){if(gone)return;gone=true;if(el.parentNode)el.parentNode.removeChild(el);}
     function go(){
       if(started||gone)return;started=true;
-      if(reduce){setTimeout(function(){el.classList.add("out");},500);setTimeout(done,850);return;}
       el.classList.add("go");
       setTimeout(function(){el.classList.add("out");},2250);
       setTimeout(done,2600);
@@ -3633,7 +3633,7 @@ function requestNotifyPermission(){
    Only works from the home-screen app (iOS 16.4+) with notifications allowed.
    While Rakk is on screen near the end, the push is cancelled so the beep
    alone marks it; leaving the app schedules it again. */
-const RAKK_BUILD=12;
+const RAKK_BUILD=13;
 const PUSH_URL="https://hmbqsfjmelpdzyiwmful.supabase.co/functions/v1/rest-alert";
 const RP={reg:null,key:null,sub:null,set:false};
 function b64uBytes(str){const b=atob(str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4));
