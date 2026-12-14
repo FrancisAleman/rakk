@@ -1,6 +1,6 @@
 /* Rakk service worker: makes the app open and run with no connection.
    Bump VERSION whenever any file in SHELL changes so phones pick up the update. */
-const VERSION = "rakk-v10";
+const VERSION = "rakk-v11";
 const SHELL_CACHE = VERSION + "-shell";
 const IMG_CACHE = "rakk-photos";
 const SHELL = [
