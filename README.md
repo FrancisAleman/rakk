@@ -16,11 +16,11 @@ Settings, tap **Import**, and choose the file or paste it.
 
 ## What's in it
 
-- Three programmes (beginner, intermediate, advanced) with swaps, focus blocks and joint filters
+- Six programmes (beginner, intermediate, advanced, anterior/posterior, chest & biceps / back & triceps, push/pull/legs) with swaps, focus blocks and joint filters, picked under Settings, Training split
 - 147 hand-written exercises (125 with photos), plus 678 more from the open exercise catalog, searchable with photos
 - Progression prompts, PR detection, plate maths, warm-up sets and a rest timer
 - Per-exercise history, strength curves, weekly sets per muscle, bodyweight trend
-- Set types (warm-up, drop, to failure), RIR, set notes, supersets, left/right reps, stall and deload coaching
+- Set types (warm-up, drop, to failure), a "+ Drop set" button under any finished set, RIR, set notes, supersets, left/right reps, stall and deload coaching
 - Pinned notes per exercise (seat height, pin, grip)
 - Food log: offline search of 8,387 USDA foods, barcode scanning, quick add, saved meals, copy yesterday
 - Cardio and steps, with weekly minutes against a 150 minute goal

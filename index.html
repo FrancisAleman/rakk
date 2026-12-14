@@ -903,6 +903,9 @@ body.timing{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .set-row.lr .f-r{flex:.7;min-width:0}
 .set-row input{min-width:0}
 .set-note{margin:-2px 0 4px 32px;font-size:13px;color:#C2C8D2;font-style:italic;cursor:pointer}
+.drop-add{display:block;margin:-2px 0 4px 32px;padding:6px 0;background:none;border:0;
+  color:#E5B015;font-family:"IBM Plex Sans",sans-serif;font-size:13px;font-weight:600;cursor:pointer}
+.drop-add:active{opacity:.6}
 .set-note-label{display:block;margin-top:18px;font-size:12px;color:var(--muted)}
 .set-note-in{margin-top:6px;min-height:72px}
 .hk-w{color:#7FA7E6}.hk-d{color:#E5B015}.hk-f{color:#E0857D}
@@ -1261,7 +1264,6 @@ button,input,select,textarea{font-family:inherit}
 
 
 <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
-<audio id="keepalive" loop preload="auto" src="data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"></audio>
 
 <div class="sheet-bg" id="sheet-bg"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
@@ -1974,6 +1976,96 @@ const PROGRAMS={
     {n:4,p:"quad-iso",  def:"leg-ext",       s:3,r:"12–15",rir:0,rest:"75 s"},
     {n:5,p:"hinge",     def:"pull-through",  s:3,r:"12–15",rir:1,rest:"90 s"},
     {n:6,p:"calf",      def:"seated-calf",   s:4,r:"10–15",rir:0,rest:"60 s"}]},
+  "core":CORE_DAY}},
+
+ antpost:{name:"Anterior / Posterior",blurb:"Four days. Front of the body (chest, front delts, quads, biceps, abs), then the back (lats, upper back, hamstrings, glutes, triceps, calves). Each half gets trained twice a week.",days:{
+  "ant-a":{name:"Anterior A",type:"anterior",note:"Heavy front day. Full rest on the first two lifts.",ex:[
+    {n:1,p:"horiz-press",def:"incline-db",s:4,r:"6–8",rir:2,rest:"3 min"},
+    {n:2,p:"knee",def:"hack-squat",s:4,r:"6–8",rir:2,rest:"3 min"},
+    {n:3,p:"vert-press",def:"db-sp",s:3,r:"8–10",rir:2,rest:"2.5 min"},
+    {n:4,p:"quad-iso",def:"leg-ext",s:3,r:"12–15",rir:0,rest:"75 s"},
+    {n:5,p:"chest-iso",def:"pec-deck",s:3,r:"12–15",rir:1,rest:"90 s"},
+    {n:6,p:"biceps",def:"inc-db-curl",s:3,r:"10–12",rir:1,rest:"90 s"},
+    {n:7,p:"core",def:"hang-leg-raise",s:3,r:"10–15",rir:1,rest:"60 s"}]},
+  "post-a":{name:"Posterior A",type:"posterior",note:"Heavy back day. Brace hard on the hinge.",ex:[
+    {n:1,p:"vert-pull",def:"lat-pulldown",s:4,r:"6–8",rir:2,rest:"2.5 min"},
+    {n:2,p:"hinge",def:"rdl",s:3,r:"6–8",rir:2,rest:"3 min"},
+    {n:3,p:"horiz-pull",def:"chest-row",s:3,r:"8–10",rir:2,rest:"2 min"},
+    {n:4,p:"ham-iso",def:"seated-curl",s:3,r:"10–12",rir:1,rest:"90 s"},
+    {n:5,p:"rear-delt",def:"face-pull",s:3,r:"15–20",rir:1,rest:"60 s"},
+    {n:6,p:"triceps",def:"oh-cable",s:3,r:"10–12",rir:1,rest:"90 s"},
+    {n:7,p:"calf",def:"standing-calf",s:4,r:"8–12",rir:1,rest:"75 s"}]},
+  "ant-b":{name:"Anterior B",type:"anterior",note:"Volume front day. Take the isolations close to failure.",ex:[
+    {n:1,p:"horiz-press",def:"db-bench",s:4,r:"8–10",rir:2,rest:"2.5 min"},
+    {n:2,p:"knee",def:"leg-press",s:3,r:"10–12",rir:1,rest:"2 min"},
+    {n:3,p:"unilateral",def:"bulgarian",s:3,r:"8–10",rir:1,rest:"2 min"},
+    {n:4,p:"lateral",def:"db-lateral",s:4,r:"12–20",rir:0,rest:"60 s"},
+    {n:5,p:"chest-iso",def:"low-cable-fly",s:3,r:"12–15",rir:0,rest:"60 s"},
+    {n:6,p:"biceps",def:"hammer",s:3,r:"12–15",rir:0,rest:"60 s"},
+    {n:7,p:"core",def:"cable-crunch",s:3,r:"10–15",rir:1,rest:"60 s"}]},
+  "post-b":{name:"Posterior B",type:"posterior",note:"Volume back day. Chase the stretch on every pull.",ex:[
+    {n:1,p:"horiz-pull",def:"tbar-row",s:4,r:"8–10",rir:2,rest:"2.5 min"},
+    {n:2,p:"vert-pull",def:"neutral-pulldown",s:3,r:"10–12",rir:1,rest:"2 min"},
+    {n:3,p:"glute",def:"machine-thrust",s:3,r:"8–10",rir:1,rest:"2 min"},
+    {n:4,p:"ham-iso",def:"lying-curl",s:3,r:"10–12",rir:1,rest:"90 s"},
+    {n:5,p:"rear-delt",def:"rev-pec-deck",s:3,r:"12–15",rir:0,rest:"60 s"},
+    {n:6,p:"triceps",def:"pushdown",s:3,r:"10–12",rir:1,rest:"75 s"},
+    {n:7,p:"calf",def:"seated-calf",s:4,r:"10–15",rir:0,rest:"60 s"}]},
+  "core":CORE_DAY}},
+
+ pairs:{name:"Chest & Biceps / Back & Triceps",blurb:"Four days. Chest with biceps, back with triceps, then legs and shoulders. Each muscle gets one big day a week, so push every set hard.",days:{
+  "chest-bi":{name:"Chest & Biceps",type:"upper",note:"Press first while you're fresh, then the curls.",ex:[
+    {n:1,p:"horiz-press",def:"incline-db",s:4,r:"6–8",rir:2,rest:"3 min"},
+    {n:2,p:"horiz-press",def:"machine-press",s:3,r:"8–10",rir:1,rest:"2 min"},
+    {n:3,p:"chest-iso",def:"cable-fly",s:3,r:"12–15",rir:1,rest:"75 s"},
+    {n:4,p:"biceps",def:"ez-curl",s:3,r:"8–10",rir:1,rest:"90 s"},
+    {n:5,p:"biceps",def:"inc-db-curl",s:3,r:"10–12",rir:1,rest:"75 s"},
+    {n:6,p:"biceps",def:"hammer",s:2,r:"12–15",rir:0,rest:"60 s"}]},
+  "back-tri":{name:"Back & Triceps",type:"upper",note:"Width and thickness, then the triceps.",ex:[
+    {n:1,p:"vert-pull",def:"lat-pulldown",s:4,r:"6–8",rir:2,rest:"2.5 min"},
+    {n:2,p:"horiz-pull",def:"tbar-row",s:4,r:"8–10",rir:2,rest:"2.5 min"},
+    {n:3,p:"horiz-pull",def:"seated-cable",s:3,r:"10–12",rir:1,rest:"2 min"},
+    {n:4,p:"vert-pull",def:"straight-arm",s:2,r:"12–15",rir:1,rest:"60 s"},
+    {n:5,p:"triceps",def:"oh-cable",s:3,r:"10–12",rir:1,rest:"90 s"},
+    {n:6,p:"triceps",def:"pushdown",s:3,r:"10–12",rir:1,rest:"75 s"}]},
+  "pair-legs":{name:"Legs",type:"lower",note:"Quads, hamstrings and calves in one session.",ex:[
+    {n:1,p:"knee",def:"hack-squat",s:4,r:"6–8",rir:2,rest:"3 min"},
+    {n:2,p:"hinge",def:"rdl",s:3,r:"8–10",rir:2,rest:"2.5 min"},
+    {n:3,p:"knee",def:"leg-press",s:3,r:"10–12",rir:1,rest:"2 min"},
+    {n:4,p:"ham-iso",def:"seated-curl",s:3,r:"10–12",rir:1,rest:"90 s"},
+    {n:5,p:"quad-iso",def:"leg-ext",s:3,r:"12–15",rir:0,rest:"75 s"},
+    {n:6,p:"calf",def:"standing-calf",s:4,r:"8–12",rir:1,rest:"75 s"}]},
+  "delts":{name:"Shoulders",type:"upper",note:"One press, then lots of side and rear delt work.",ex:[
+    {n:1,p:"vert-press",def:"db-sp",s:4,r:"6–8",rir:2,rest:"2.5 min"},
+    {n:2,p:"lateral",def:"cable-lateral",s:4,r:"12–15",rir:0,rest:"60 s"},
+    {n:3,p:"lateral",def:"db-lateral",s:3,r:"15–20",rir:0,rest:"45 s"},
+    {n:4,p:"rear-delt",def:"rev-pec-deck",s:3,r:"12–15",rir:0,rest:"60 s"},
+    {n:5,p:"rear-delt",def:"face-pull",s:3,r:"15–20",rir:1,rest:"60 s"},
+    {n:6,p:"core",def:"hang-leg-raise",s:3,r:"10–15",rir:1,rest:"60 s"}]},
+  "core":CORE_DAY}},
+
+ ppl:{name:"Push / Pull / Legs",blurb:"Three days you can run once a week, or twice through for six. Pushing muscles, pulling muscles, then legs.",days:{
+  "ppl-push":{name:"Push",type:"upper",note:"Chest, shoulders and triceps.",ex:[
+    {n:1,p:"horiz-press",def:"incline-db",s:4,r:"6–8",rir:2,rest:"3 min"},
+    {n:2,p:"vert-press",def:"machine-sp",s:3,r:"8–10",rir:2,rest:"2 min"},
+    {n:3,p:"chest-iso",def:"pec-deck",s:3,r:"12–15",rir:1,rest:"90 s"},
+    {n:4,p:"lateral",def:"db-lateral",s:4,r:"12–20",rir:0,rest:"60 s"},
+    {n:5,p:"triceps",def:"pushdown",s:3,r:"10–12",rir:1,rest:"75 s"},
+    {n:6,p:"triceps",def:"oh-cable",s:2,r:"12–15",rir:0,rest:"60 s"}]},
+  "ppl-pull":{name:"Pull",type:"upper",note:"Back, rear delts and biceps.",ex:[
+    {n:1,p:"vert-pull",def:"neutral-pulldown",s:4,r:"8–10",rir:2,rest:"2.5 min"},
+    {n:2,p:"horiz-pull",def:"tbar-row",s:4,r:"8–10",rir:2,rest:"2.5 min"},
+    {n:3,p:"horiz-pull",def:"seated-cable",s:3,r:"10–12",rir:1,rest:"2 min"},
+    {n:4,p:"rear-delt",def:"rev-pec-deck",s:3,r:"12–15",rir:0,rest:"60 s"},
+    {n:5,p:"biceps",def:"ez-curl",s:3,r:"8–10",rir:1,rest:"90 s"},
+    {n:6,p:"biceps",def:"hammer",s:2,r:"12–15",rir:0,rest:"60 s"}]},
+  "ppl-legs":{name:"Legs",type:"lower",note:"Quads, hamstrings, glutes and calves.",ex:[
+    {n:1,p:"knee",def:"hack-squat",s:4,r:"6–8",rir:2,rest:"3 min"},
+    {n:2,p:"ham-iso",def:"seated-curl",s:3,r:"10–12",rir:1,rest:"90 s"},
+    {n:3,p:"knee",def:"leg-press",s:3,r:"10–12",rir:1,rest:"2 min"},
+    {n:4,p:"glute",def:"machine-thrust",s:3,r:"8–10",rir:1,rest:"2 min"},
+    {n:5,p:"quad-iso",def:"leg-ext",s:3,r:"12–15",rir:0,rest:"75 s"},
+    {n:6,p:"calf",def:"standing-calf",s:4,r:"8–12",rir:1,rest:"75 s"}]},
   "core":CORE_DAY}}
 };
 
@@ -1985,37 +2077,37 @@ const PROGRAMS={
    work that makes sense for it. No arms on leg day.
    ========================================================== */
 const FOCUS={
- glutes:{name:"Glute volume",on:["lower","full"],
+ glutes:{name:"Glute volume",on:["lower","full","posterior"],
    why:"Two extra hip-dominant slots. The single biggest lever if glutes are the goal.",ex:[
    {n:90,p:"glute",def:"abduction",  s:3,r:"15\u201320",rir:0,rest:"60 s"},
    {n:91,p:"hinge",def:"hip-thrust", s:3,r:"8\u201312", rir:1,rest:"2 min"}]},
- hams:{name:"Hamstring volume",on:["lower","full"],
+ hams:{name:"Hamstring volume",on:["lower","full","posterior"],
    why:"Knee flexion plus a stretch-biased movement. Hamstrings recover fast and take more work than most people give them.",ex:[
    {n:92,p:"ham-iso",def:"standing-curl",s:3,r:"10\u201312",rir:0,rest:"75 s"},
    {n:93,p:"hinge",  def:"ghr",          s:2,r:"8\u201310", rir:1,rest:"90 s"}]},
- quads:{name:"Quad volume",on:["lower","full"],
+ quads:{name:"Quad volume",on:["lower","full","anterior"],
    why:"An isolation and a unilateral movement on top of your main squat pattern.",ex:[
    {n:94,p:"quad-iso",  def:"leg-ext",   s:3,r:"12\u201315",rir:0,rest:"75 s"},
    {n:95,p:"unilateral",def:"bulgarian", s:3,r:"8\u201310", rir:1,rest:"2 min"}]},
- calves:{name:"Calf volume",on:["lower","full"],
+ calves:{name:"Calf volume",on:["lower","full","posterior"],
    why:"Calves respond to frequency more than anything. An extra slot twice a week adds up.",ex:[
    {n:96,p:"calf",def:"seated-calf",s:3,r:"12\u201315",rir:0,rest:"60 s"}]},
- delts:{name:"Side delt volume",on:["upper","full"],
+ delts:{name:"Side delt volume",on:["upper","full","anterior","posterior"],
    why:"Side delts are the cheapest width you can buy. Nearly impossible to overtrain.",ex:[
    {n:97,p:"lateral",def:"cable-lateral",s:3,r:"15\u201320",rir:0,rest:"45 s"}]},
- arms:{name:"Arm volume",on:["upper","full"],
+ arms:{name:"Arm volume",on:["upper","full","anterior","posterior"],
    why:"One biceps and one triceps slot, both stretch-biased. Small muscles, quick recovery.",ex:[
    {n:98,p:"biceps", def:"spider",s:3,r:"10\u201312",rir:0,rest:"60 s"},
    {n:99,p:"triceps",def:"katana",s:3,r:"12\u201315",rir:0,rest:"60 s"}]},
- back:{name:"Back thickness",on:["upper","full"],
+ back:{name:"Back thickness",on:["upper","full","posterior"],
    why:"An extra row plus rear delts. Good posture insurance if you press a lot.",ex:[
    {n:100,p:"horiz-pull",def:"machine-row",s:3,r:"10\u201312",rir:1,rest:"90 s"},
    {n:101,p:"rear-delt", def:"cable-rear", s:3,r:"15\u201320",rir:0,rest:"45 s"}]},
- chest:{name:"Chest volume",on:["upper","full"],
+ chest:{name:"Chest volume",on:["upper","full","anterior"],
    why:"A stretch-position fly and a machine press you can safely push to failure.",ex:[
    {n:102,p:"chest-iso",  def:"low-cable-fly", s:3,r:"12\u201315",rir:0,rest:"60 s"},
    {n:103,p:"horiz-press",def:"machine-press", s:3,r:"10\u201312",rir:1,rest:"90 s"}]},
- core:{name:"Core finisher",on:["upper","lower","full"],
+ core:{name:"Core finisher",on:["upper","lower","full","anterior","posterior"],
    why:"Anti-rotation and anti-extension. Five minutes at the end of any session.",ex:[
    {n:104,p:"core",def:"pallof",  s:2,r:"10\u201312",rir:1,rest:"45 s"},
    {n:105,p:"core",def:"dead-bug",s:2,r:"10\u201312",rir:1,rest:"45 s"}]}
@@ -2738,7 +2830,8 @@ function focusOptions(dk){
 function exerciseEl(sl,i){
   const id=exFor(sl),ex=LIB[id];
   const grp=groupInfo(sl),lr=sidesOn(id);
-  let nSets=effSets(sl);
+  /* drop sets added with "+ Drop set" sit on top of the planned sets */
+  let nSets=effSets(sl)+(S.cur[id]||[]).filter(x=>x.k==="d").length;
   (S.cur[id]||[]).forEach((x,k)=>{if(x.w||x.r||x.done||x.note)nSets=Math.max(nSets,k+1);});
   if(!S.cur[id])S.cur[id]=Array.from({length:nSets},blankSet);
   while(S.cur[id].length<nSets)S.cur[id].push(blankSet());
@@ -2754,7 +2847,7 @@ function exerciseEl(sl,i){
       <div class="ex-title"><h3 class="ex-name">${esc(ex.n)}</h3></div>
       <button class="swap-btn${swapped?" changed":""}">${swapped?"Swapped":"Swap"}</button>
     </div>
-    <div class="ex-meta"><b>${nSets} \u00d7 ${sl.r}</b> \u00b7 RIR ${deloadOn()?sl.rir+2:sl.rir} \u00b7 rest ${sl.rest}${deloadOn()?" \u00b7 deload":""}${lr?" \u00b7 reps per side":""}</div>
+    <div class="ex-meta"><b>${effSets(sl)} \u00d7 ${sl.r}</b> \u00b7 RIR ${deloadOn()?sl.rir+2:sl.rir} \u00b7 rest ${sl.rest}${deloadOn()?" \u00b7 deload":""}${lr?" \u00b7 reps per side":""}</div>
     <p class="ex-cue">${esc(ex.c||"")}</p>
     ${exNote(id)?`<button type="button" class="pin-note"><b>Your note</b>${esc(exNote(id))}</button>`:""}`;
   el.querySelector(".swap-btn").onclick=()=>openSwap(sl);
@@ -2841,13 +2934,14 @@ function exerciseEl(sl,i){
   const wrap=document.createElement("div");wrap.className="sets";
   S.cur[id].slice(0,nSets).forEach((st,j)=>{
     const prev=last&&last.rows[j]&&last.rows[j].w?last.rows[j]:null;
+    const num=S.cur[id].slice(0,j+1).filter(x=>x.k!=="d").length;
     const row=document.createElement("div");row.className="set-row"+(st.k?" k-"+st.k:"")+(lr?" lr":"");
     const repsIn=lr
       ?`<input class="f-r f-l" type="number" inputmode="numeric" placeholder="L" value="${esc(st.rl)}" aria-label="Set ${j+1} reps, left">
         <input class="f-r f-rr" type="number" inputmode="numeric" placeholder="R" value="${esc(st.rr)}" aria-label="Set ${j+1} reps, right">`
       :`<input class="f-r" type="number" inputmode="numeric" placeholder="${prev?esc(prev.r):"reps"}" value="${esc(st.r)}" aria-label="Set ${j+1} reps">`;
     row.innerHTML=`
-      <button type="button" class="set-idx" aria-label="Set ${j+1}: ${esc(KIND_NAME[st.k||""])}. Change set type or add a note">${st.k?st.k.toUpperCase():j+1}</button>
+      <button type="button" class="set-idx" aria-label="Set ${j+1}: ${esc(KIND_NAME[st.k||""])}. Change set type or add a note">${st.k?st.k.toUpperCase():num}</button>
       ${last?`<span class="prev-cell">${prev?esc(prev.w)+"\u00d7"+esc(prev.r):""}</span>`:""}
       <input class="f-w" type="number" inputmode="decimal" step="0.5" placeholder="${prev?esc(prev.w):"wt"}" value="${esc(st.w)}" aria-label="Set ${j+1} weight">
       ${lr?"":`<span class="unit-hint">${unit()}</span>`}
@@ -2873,12 +2967,19 @@ function exerciseEl(sl,i){
     row.querySelector(".set-idx").onclick=()=>openSetSheet(id,j,sl);
     btn.onclick=()=>{st.done=!st.done;btn.setAttribute("aria-pressed",st.done);
       ensureSessionStarted();
-      paintLoad();
+      paintLoad();paintDrop();
       if(st.done){checkPR(id,st,row);afterSetDone(sl,id,j,nSets);}
       scheduleAutosave();};
     beat(row,st,prev);checkPR(id,st,row);wrap.appendChild(row);
     if(st.note){const n=document.createElement("div");n.className="set-note";n.textContent=st.note;
       n.onclick=()=>openSetSheet(id,j,sl);wrap.appendChild(n);}
+    /* offered on the last set of a chain, so drops can stack: 100, 75, 55 */
+    const nextSet=S.cur[id][j+1];
+    const drop=document.createElement("button");drop.type="button";drop.className="drop-add";
+    drop.textContent="+ Drop set";drop.setAttribute("aria-label","Add a drop set after set "+num);
+    drop.onclick=()=>addDrop(id,j);
+    const paintDrop=()=>{drop.style.display=st.done&&!isWarm(st)&&!(nextSet&&nextSet.k==="d")?"":"none";};
+    paintDrop();wrap.appendChild(drop);
   });
   el.appendChild(wrap);
 
@@ -2932,7 +3033,7 @@ function openSetSheet(id,j,sl){
       <div class="oc">${KIND_HELP[k]}</div></button>`).join("")}</div>
     <label class="set-note-label" for="set-note-in">Note for this set</label>
     <textarea class="session-note set-note-in" id="set-note-in" placeholder="e.g. paused reps, left knee felt off, belt on">${esc(st.note||"")}</textarea>
-    <div class="sheet-foot"><button class="btn sm" id="set-done">Done</button></div>`;
+    <div class="sheet-foot">${st.k==="d"?'<button class="btn ghost sm" id="set-rm">Remove drop set</button>':""}<button class="btn sm" id="set-done">Done</button></div>`;
   box.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
     st.k=b.dataset.k;box.querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",x===b));
     ensureSessionStarted();scheduleAutosave();render();tally();});
@@ -2940,7 +3041,25 @@ function openSetSheet(id,j,sl){
   ta.oninput=()=>{st.note=ta.value.trim();ensureSessionStarted();scheduleAutosave();};
   ta.onchange=()=>render();
   document.getElementById("set-done").onclick=()=>{closeSheet();render();};
+  const rm=document.getElementById("set-rm");
+  if(rm)rm.onclick=()=>{removeSet(id,j);closeSheet();render();tally();paintLoad();};
   openS();
+}
+/* a drop set goes straight after the set it comes off, about 25% lighter,
+   and any rest that just started is cancelled because there isn't one */
+function addDrop(id,j){
+  const set=S.cur[id];if(!set||!set[j])return;
+  const w=parseFloat(set[j].w);
+  let nw="";
+  if(!isNaN(w)&&w>0){const r=roundTo(w*0.75);if(r>0&&r<w)nw=String(r);}
+  set.splice(j+1,0,Object.assign(blankSet(),{k:"d",w:nw}));
+  if(T.id)stopTimer();
+  ensureSessionStarted();scheduleAutosave();render();tally();
+  showToast(nw?`Drop set: ${nw} ${unit()}. Strip the weight and go, no rest`:"Drop set added. Strip the weight and go, no rest");
+}
+function removeSet(id,j){
+  const set=S.cur[id];if(!set||!set[j])return;
+  set.splice(j,1);ensureSessionStarted();scheduleAutosave();
 }
 /* what happens after a set is ticked: rest, or go straight on */
 function afterSetDone(sl,id,j,n){
@@ -3349,7 +3468,7 @@ function paintLoad(){
   const host=document.getElementById("load-plates");if(!host)return;
   let done=0,total=0,html="";
   slotsFor(S.day).forEach((sl,i)=>{
-    const id=exFor(sl),n=effSets(sl),sets=(S.cur[id]||[]).slice(0,n);
+    const id=exFor(sl),n=effSets(sl),sets=(S.cur[id]||[]).filter(x=>x.k!=="d").slice(0,n);
     const c=LOAD_ORDER[i%LOAD_ORDER.length];
     /* plates step down in height like a real load: big plates on first */
     const h=Math.max(9,22-i*2);
@@ -3402,9 +3521,23 @@ function parseRest(txt){
   if(!m)return 90;
   return m[2]==="min"?Math.round(parseFloat(m[1])*60):Math.round(parseFloat(m[1]));
 }
+/* Sounds mix with whatever else is playing. On iPhone an <audio> element
+   or the default session claims the phone's audio and pauses Spotify or
+   Apple Music; the "ambient" session type (Safari 16.4+) lets the beep play
+   over the music instead. Web Audio on older iOS already behaves this way. */
+try{if(navigator.audioSession)navigator.audioSession.type="ambient";}catch(e){}
+let AC=null;
+/* iOS only lets audio start from a tap, so the context is created and
+   resumed on the tap that starts the rest, then reused for the beep. */
+function primeAudio(){
+  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+    if(!AC||AC.state==="closed")AC=new C();
+    if(AC.state==="suspended")AC.resume().catch(()=>{});
+    return AC;}catch(e){return null;}
+}
 function beep(){
-  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
-    const c=new C(),o=c.createOscillator(),g=c.createGain();
+  try{const c=primeAudio();if(!c)return;
+    const o=c.createOscillator(),g=c.createGain();
     o.connect(g);g.connect(c.destination);o.type="sine";o.frequency.value=784;
     g.gain.setValueAtTime(0.0001,c.currentTime);
     g.gain.exponentialRampToValueAtTime(0.22,c.currentTime+0.02);
@@ -3422,11 +3555,9 @@ function paintTimer(){
    Locked-screen JS timers get throttled or fully suspended by the OS, especially
    on iOS. Anchoring to a wall-clock timestamp means the countdown is always
    correct the moment the app wakes back up, a local notification fires if the
-   phone was asleep when the rest period ended, and a near-silent looping audio
-   track (started on the same tap that starts the rest) keeps the tab's audio
-   session alive, which in practice keeps the JS running in the background far
-   longer than it otherwise would. This is a best-effort approach, not a
-   guarantee — behaviour still varies by OS, browser and power-saving mode. */
+   phone was asleep when the rest period ended. There is deliberately no silent
+   "keep-alive" audio loop: on iPhone it took over the audio session and
+   stopped the user's music every time a rest started. */
 function requestNotifyPermission(){
   if(!("Notification" in window))return;
   if(Notification.permission==="default"){try{Notification.requestPermission().catch(()=>{});}catch(e){}}
@@ -3443,8 +3574,6 @@ function notifyRestDone(name){
     }else new Notification("Rest complete",{body});
   }catch(e){}
 }
-function keepAliveStart(){try{const a=document.getElementById("keepalive");if(a)a.play().catch(()=>{});}catch(e){}}
-function keepAliveStop(){try{const a=document.getElementById("keepalive");if(a)a.pause();}catch(e){}}
 function tickTimer(){
   T.left=Math.round((T.endAt-Date.now())/1000);
   paintTimer();
@@ -3458,14 +3587,13 @@ function startTimer(rest,name,setNo,ofSets){
   document.getElementById("t-sub").textContent=`set ${setNo} of ${ofSets} done \u00b7 resting ${
     T.total>=60?(T.total/60).toFixed(T.total%60?1:0)+" min":T.total+" s"}`;
   document.getElementById("timer").classList.add("on");document.body.classList.add("timing");
-  requestNotifyPermission();keepAliveStart();
+  requestNotifyPermission();primeAudio();
   clearInterval(T.id);tickTimer();
   T.id=setInterval(tickTimer,250);
 }
 function stopTimer(){
   clearInterval(T.id);T.id=null;
   document.getElementById("timer").classList.remove("on");document.body.classList.remove("timing");
-  keepAliveStop();
 }
 document.getElementById("t-skip").onclick=stopTimer;
 document.getElementById("t-add").onclick=()=>{T.endAt+=30000;T.beeped=false;
@@ -3593,9 +3721,11 @@ function openAddExercise(){
       /* with no query, lead with movements that suit this day rather than an
          arbitrary alphabetical dump of everything */
       const t=days()[dk].type;
-      const fits=k=>t==="full"?true:
-        (t==="upper"?["horiz-press","vert-press","chest-iso","vert-pull","horiz-pull","rear-delt","lateral","biceps","triceps"].includes(LIB[k].p)
-                    :["knee","hinge","unilateral","ham-iso","quad-iso","glute","calf","core"].includes(LIB[k].p));
+      const SUITS={upper:["horiz-press","vert-press","chest-iso","vert-pull","horiz-pull","rear-delt","lateral","biceps","triceps"],
+        lower:["knee","hinge","unilateral","ham-iso","quad-iso","glute","calf","core"],
+        anterior:["horiz-press","vert-press","chest-iso","lateral","biceps","knee","unilateral","quad-iso","core"],
+        posterior:["vert-pull","horiz-pull","rear-delt","triceps","hinge","ham-iso","glute","calf","core"]};
+      const fits=k=>!SUITS[t]||SUITS[t].includes(LIB[k].p);
       keys=keys.filter(fits);
       list.appendChild(groupHeadEl("Suits "+days()[dk].name.toLowerCase()));
     }
@@ -4429,11 +4559,12 @@ document.getElementById("sheet-reset").onclick=()=>{
   closeSheet();render();};
 
 /* ---- focus picker: only blocks valid for this day ---- */
+const DAY_KIND={upper:"upper body",lower:"lower body",full:"full body",anterior:"front of the body",posterior:"back of the body"};
 function openFocus(){
   const d=days()[S.day],opts=focusOptions(S.day),on=activeFocus(S.day);
-  prepSheet("Focus work",`${d.name} \u00b7 ${d.type==="upper"?"upper body":d.type==="lower"?"lower body":"full body"} day`,
-    `Extra volume on top of the session. Only work that suits a ${
-      d.type==="upper"?"upper":d.type==="lower"?"lower":"full"}-body day is offered here. The other blocks live on the days they belong to.`,false);
+  const kind=DAY_KIND[d.type]||"full body";
+  prepSheet("Focus work",`${d.name} \u00b7 ${kind} day`,
+    `Extra volume on top of the session. Only work that suits a ${kind} day is offered here. The other blocks live on the days they belong to.`,false);
   const list=document.getElementById("opt-list");
   opts.forEach(k=>{
     const F=FOCUS[k],active=on.includes(k);
@@ -4470,7 +4601,7 @@ function openSettings(){
 
   box.innerHTML=`
     ${account}
-    <div class="set-group"><h5>Program</h5><div class="opt-list">${progs}</div></div>
+    <div class="set-group"><h5>Training split</h5><div class="opt-list">${progs}</div></div>
     <div class="set-group"><h5>Joint filters</h5>
       ${tog("guard_spine","Spare my lower back","Hides axially loaded lifts and re-picks any already in your plan.")}
       ${tog("guard_shoulder","Spare my shoulders","Hides high-strain pressing variations.")}
