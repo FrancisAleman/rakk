@@ -662,6 +662,22 @@ h2,h3,h4{font-weight:600}
 .set-row.is-pr input.f-w,.set-row.is-pr input.f-r{border-color:var(--beat);box-shadow:none}
 .set-row.is-pr .set-idx{color:var(--beat)}
 .prev-cell{color:var(--dim);flex:0 0 48px}
+/* tap last time's numbers to copy them in. Underlined so it reads as tappable */
+button.prev-cell{background:none;border:0;padding:6px 0;margin:-6px 0;cursor:pointer;
+  text-decoration:underline dotted;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
+button.prev-cell:active{color:var(--bone)}
+/* bar weight sheet */
+.bar-opts{display:grid;gap:8px;margin-bottom:14px}
+.bar-opt{display:block;width:100%;text-align:left;cursor:pointer;color:var(--bone)}
+.bar-opt[aria-pressed="true"]{border-color:var(--beat);box-shadow:inset 0 0 0 1px var(--beat)}
+.bar-own{margin-bottom:12px}
+/* year in review */
+.yir:empty{display:none}
+.yir{margin:6px 0 30px;padding:16px;border:1px solid var(--line);border-radius:var(--card);background:var(--surface)}
+.yir-h{font-size:24px;margin:0}
+.yir-stats{margin-top:10px}
+.yir-line{margin:14px 0 4px}
+.yir .sum-h{margin-top:14px}
 
 /* moment: the bar, side on */
 .strip{display:block;margin-top:16px}
@@ -1174,6 +1190,7 @@ var RakkSplash=(function(){
   <div class="view" id="view-progress">
   <section class="panel first">
     <h2>Progress</h2>
+    <div class="yir" id="yir"></div>
     <p class="lede">Estimated one-rep max per lift, from your logged sets. Rising line means the training is working.</p>
     <div class="chart-head"><select id="lift-pick" aria-label="Choose a lift"></select></div>
     <div class="chart-box" id="lift-chart"></div>
@@ -2804,7 +2821,42 @@ function lastFor(id){
    ========================================================== */
 const PL={lb:[[45,"var(--p45)"],[35,"var(--p35)"],[25,"var(--p25)"],[10,"var(--p10)"],[5,"var(--p5)"],[2.5,"var(--p2)"]],
           kg:[[25,"var(--p25)"],[20,"var(--p45)"],[15,"var(--p35)"],[10,"var(--p10)"],[5,"var(--p5)"],[2.5,"var(--p2)"],[1.25,"var(--p2)"]]};
-function barW(id){const e=LIB[id];if(e&&e.barW)return e.barW[unit()];return unit()==="lb"?45:20;}
+/* bar weight: the lifter's own setting for this exercise wins, then the
+   exercise's known bar (EZ bar), then a standard Olympic bar */
+function defaultBarW(id){const e=LIB[id];if(e&&e.barW)return e.barW[unit()];return unit()==="lb"?45:20;}
+function customBarW(id){const o=D.meta.bar&&D.meta.bar[id];return o&&typeof o[unit()]==="number"?o[unit()]:null;}
+function barW(id){const c=customBarW(id);return c!=null?c:defaultBarW(id);}
+/* exercises that take plates on a bar: barbells, plus smith machines */
+function barLabel(id){const b=barW(id);return b?b+" "+unit()+" bar":"no bar weight";}
+function usesBar(id){const e=LIB[id];if(!e)return false;
+  return!!e.bar||/smith/i.test(id)||/smith/i.test(e.n||"");}
+const BAR_PRESETS={lb:[[45,"Olympic bar"],[35,"Women's bar"],[25,"EZ bar or light smith"],[15,"Light smith or technique bar"],[0,"Counterbalanced smith"]],
+                   kg:[[20,"Olympic bar"],[15,"Women's bar"],[10,"EZ bar or light smith"],[7,"Light smith or technique bar"],[0,"Counterbalanced smith"]]};
+function setBarW(id,val){
+  D.meta.bar=D.meta.bar||{};
+  if(val==null){if(D.meta.bar[id]){delete D.meta.bar[id][unit()];if(!Object.keys(D.meta.bar[id]).length)delete D.meta.bar[id];}}
+  else{D.meta.bar[id]=D.meta.bar[id]||{};D.meta.bar[id][unit()]=val;}
+  D.meta.updated_at=now();persistConfig();
+}
+function openBarSheet(id){
+  const u=unit(),cur=barW(id),custom=customBarW(id),def=defaultBarW(id);
+  prepSheet("Bar weight: "+LIB[id].n,"Used for plate math and warm-ups on this exercise","",false);
+  const box=document.getElementById("sheet-extra");
+  const opts=BAR_PRESETS[u].map(([v,label])=>
+    `<button type="button" class="opt bar-opt" data-v="${v}" aria-pressed="${v===cur}"><div class="on">${v} ${u}</div><div class="oc">${esc(label)}${v===def&&custom==null?" · default":""}</div></button>`).join("");
+  box.innerHTML=`<div class="bar-opts">${opts}</div>
+    <div class="field bar-own"><label for="bar-own">Or type your own (${u})</label>
+      <input type="number" id="bar-own" inputmode="decimal" step="0.5" min="0" max="200" placeholder="${cur}"></div>
+    <div class="sheet-foot"><button class="btn sm" id="bar-go">Use this weight</button>${custom!=null?'<button class="btn sm ghost" id="bar-reset">Back to '+def+" "+u+"</button>":""}</div>`;
+  const done=v=>{setBarW(id,v);closeSheet();render();setStatus(LIB[id].n+": "+barW(id)+" "+u+" bar");};
+  box.querySelectorAll(".bar-opt").forEach(b=>b.onclick=()=>done(parseFloat(b.dataset.v)));
+  document.getElementById("bar-go").onclick=()=>{
+    const n=parseFloat(document.getElementById("bar-own").value);
+    if(isNaN(n)||n<0||n>200){setStatus("Type a bar weight between 0 and 200");return;}
+    done(n);};
+  const rs=document.getElementById("bar-reset");if(rs)rs.onclick=()=>done(null);
+  openS();
+}
 function strip(total,id){
   const bar=barW(id);
   if(!total||total<bar)return{plates:[],note:total?"under bar weight":""};
@@ -2814,7 +2866,7 @@ function strip(total,id){
 }
 function roundTo(x){const step=unit()==="lb"?5:2.5;return Math.round(x/step)*step;}
 function warmupPlan(work,id){
-  const bar=LIB[id].bar?barW(id):0;
+  const bar=usesBar(id)?barW(id):0;
   const rows=[[0.40,5],[0.60,4],[0.80,2]].map(([pct,reps])=>{
     let w=roundTo(work*pct);if(bar&&w<bar)w=bar;return{w,reps,pct};});
   return bar?[{w:bar,reps:8,pct:0,label:"empty bar"}].concat(rows):rows;
@@ -2934,6 +2986,11 @@ function exerciseEl(sl,i){
     const hBtn=document.createElement("button");hBtn.className="mini";hBtn.textContent="History";
     hBtn.onclick=()=>openHistory(id);tools.appendChild(hBtn);
   }
+  if(usesBar(id)){
+    const bBtn=document.createElement("button");bBtn.className="mini";
+    bBtn.textContent="Bar "+barW(id)+" "+unit();bBtn.setAttribute("aria-label","Bar weight: "+barLabel(id)+". Change it");
+    bBtn.onclick=()=>openBarSheet(id);tools.appendChild(bBtn);
+  }
   const nBtn=document.createElement("button");nBtn.className="mini";
   nBtn.textContent=exNote(id)?"Edit note":"Note";nBtn.onclick=()=>openExNote(id);tools.appendChild(nBtn);
   const ssBtn=document.createElement("button");ssBtn.className="mini";
@@ -3002,7 +3059,7 @@ function exerciseEl(sl,i){
       :`<input class="f-r" type="number" inputmode="numeric" placeholder="${prev?esc(prev.r):"reps"}" value="${esc(st.r)}" aria-label="Set ${j+1} reps">`;
     row.innerHTML=`
       <button type="button" class="set-idx" aria-label="Set ${j+1}: ${esc(KIND_NAME[st.k||""])}. Change set type or add a note">${st.k?st.k.toUpperCase():num}</button>
-      ${last?`<span class="prev-cell">${prev?esc(prev.w)+"\u00d7"+esc(prev.r):""}</span>`:""}
+      ${last?(prev?`<button type="button" class="prev-cell" aria-label="Copy last time into set ${j+1}: ${esc(prev.w)} by ${esc(prev.r)}">${esc(prev.w)+"\u00d7"+esc(prev.r)}</button>`:`<span class="prev-cell"></span>`):""}
       <input class="f-w" type="number" inputmode="decimal" step="0.5" placeholder="${prev?esc(prev.w):"wt"}" value="${esc(st.w)}" aria-label="Set ${j+1} weight">
       ${lr?"":`<span class="unit-hint">${unit()}</span>`}
       ${repsIn}
@@ -3024,8 +3081,27 @@ function exerciseEl(sl,i){
       const rIn=row.querySelector(".f-r");rIn.oninput=()=>{st.r=clampIn(rIn,999);touched();};
     }
     qIn.oninput=()=>{st.rir=clampIn(qIn,10);ensureSessionStarted();scheduleAutosave();};
+    /* last time's numbers: one tap copies them in, and checking off a blank
+       set logs them, so a repeat of last week is a single tap per set */
+    const fillPrev=()=>{
+      if(!prev)return;
+      const raw=parseFloat(prev.w);
+      if(!isNaN(raw)){st.w=String(last.unit===unit()?raw:roundTo(toDisp(raw,last.unit)));wIn.value=st.w;}
+      if(lr){
+        const pl=prev.rl!==""&&prev.rl!=null?prev.rl:prev.r,pr=prev.rr!==""&&prev.rr!=null?prev.rr:prev.r;
+        st.rl=pl==null?"":String(pl);st.rr=pr==null?"":String(pr);
+        row.querySelector(".f-l").value=st.rl;row.querySelector(".f-rr").value=st.rr;
+        const a=parseFloat(st.rl),b=parseFloat(st.rr);
+        st.r=isNaN(a)&&isNaN(b)?"":String(isNaN(a)?b:isNaN(b)?a:Math.min(a,b));
+      }else if(prev.r!==""&&prev.r!=null){st.r=String(prev.r);row.querySelector(".f-r").value=st.r;}
+      drawStrips();if(wu.style.display!=="none")renderWarmup(wu,id,S.cur[id]);
+    };
+    const blank=()=>st.w===""&&st.r===""&&st.rl===""&&st.rr==="";
+    const pc=row.querySelector("button.prev-cell");
+    if(pc)pc.onclick=()=>{fillPrev();touched();setStatus("Copied last time into set "+num);};
     row.querySelector(".set-idx").onclick=()=>openSetSheet(id,j,sl);
     btn.onclick=()=>{st.done=!st.done;btn.setAttribute("aria-pressed",st.done);
+      if(st.done&&prev&&blank()){fillPrev();beat(row,st,prev);tally();}
       ensureSessionStarted();
       paintLoad();paintDrop();
       if(st.done){checkPR(id,st,row);afterSetDone(sl,id,j,nSets);}
@@ -3043,7 +3119,7 @@ function exerciseEl(sl,i){
   });
   el.appendChild(wrap);
 
-  if(ex.bar){
+  if(usesBar(id)){
     const s=document.createElement("div");s.className="strip";s.dataset.ex=id;
     s.innerHTML=`<div class="bar-art"><i class="shaft"></i><i class="collar"></i><div class="plates"></div><i class="sleeve-end"></i></div>
       <div class="strip-meta"><span class="strip-label">Per side</span><span class="strip-note"></span></div>`;
@@ -3470,7 +3546,7 @@ function drawStrips(){
     box.innerHTML="";note.textContent="";
     if(!w){note.textContent="enter a weight";return;}
     const{plates,note:n}=strip(w,id);
-    if(!plates.length){note.textContent=n||"bar only";return;}
+    if(!plates.length){note.textContent=(n||"bar only")+"  \u00b7  "+barLabel(id);return;}
     const big=unit()==="lb"?45:25;
     plates.forEach(([val,c])=>{
       const p=document.createElement("i");p.className="plate";
@@ -3483,7 +3559,7 @@ function drawStrips(){
       p.title=val+" "+unit();
       box.appendChild(p);});
     const labels=plates.map(x=>x[0]).join(" + ");
-    note.textContent=labels+(n?" \u00b7 "+n:"")+"  \u00b7  "+barW(id)+" "+unit()+" bar";
+    note.textContent=labels+(n?" \u00b7 "+n:"")+"  \u00b7  "+barLabel(id);
   });
 }
 function tally(){
@@ -3515,14 +3591,72 @@ function loadSessClocks(){try{return JSON.parse(localStorage.getItem(SESS_KEY)||
 function saveSessClocks(o){try{localStorage.setItem(SESS_KEY,JSON.stringify(o));}catch(e){}}
 function sessClockKey(){return S.date+"|"+progKey()+"|"+S.day;}
 function sessionStartedAt(){return loadSessClocks()[sessClockKey()]||null;}
+/* last thing logged in each open session, so a workout left running can be
+   closed at the time the lifter actually stopped, not when they next open the app */
+const SESS_ACT_KEY="ls:v5:sessActivity";
+function loadSessActs(){try{return JSON.parse(localStorage.getItem(SESS_ACT_KEY)||"{}");}catch(e){return{};}}
+function saveSessActs(o){try{localStorage.setItem(SESS_ACT_KEY,JSON.stringify(o));}catch(e){}}
+function markSessActivity(k){const a=loadSessActs();a[k||sessClockKey()]=Date.now();saveSessActs(a);}
 function ensureSessionStarted(){
   const o=loadSessClocks(),k=sessClockKey();
   if(!o[k]){o[k]=Date.now();saveSessClocks(o);}
+  markSessActivity(k);
   paintSessClock();keepScreenOn();
 }
 function clearSessionClock(){
-  const o=loadSessClocks();delete o[sessClockKey()];saveSessClocks(o);paintSessClock();releaseScreen();
+  const o=loadSessClocks();delete o[sessClockKey()];saveSessClocks(o);
+  const a=loadSessActs();delete a[sessClockKey()];saveSessActs(a);
+  paintSessClock();releaseScreen();
 }
+
+/* ---- forgotten workouts ----
+   A session with nothing logged for 3 hours is treated as finished. The one on
+   screen gets a prompt; any other (another day, or yesterday's) is closed
+   quietly at its last logged set so its duration stays honest. */
+const STALE_MS=3*60*60*1000;
+const staleAsked=new Set();
+function closeStaleSessions(){
+  const o=loadSessClocks(),a=loadSessActs(),t=Date.now(),cur=sessClockKey();
+  let changed=false,closed=0;
+  Object.keys(o).forEach(k=>{
+    const [date,prog,day]=k.split("|");
+    const sess=findSession(date,prog,day);
+    /* newest of: the activity stamp, the last save of a set, the start */
+    let last=Math.max(a[k]||0,o[k]);
+    if(sess)live(D.sets).forEach(x=>{if(x.session_id===sess.id){const u=Date.parse(x.updated_at);if(u>last)last=u;}});
+    if(t-last<STALE_MS)return;
+    if(k===cur){
+      if(staleAsked.has(k))return;
+      staleAsked.add(k);
+      askFinishStale(k,last);
+      return;
+    }
+    if(sess&&!sess.ended_at){
+      sess.started_at=new Date(o[k]).toISOString();
+      sess.ended_at=new Date(last).toISOString();sess.updated_at=now();
+      changed=true;closed++;
+    }
+    delete o[k];delete a[k];
+  });
+  saveSessClocks(o);saveSessActs(a);
+  if(changed)persistTraining();
+  if(closed)setStatus(closed>1?"Closed "+closed+" unfinished workouts":"Closed an unfinished workout");
+  paintSessClock();
+}
+function askFinishStale(k,last){
+  const at=new Date(last).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  const day=new Date(last).toDateString()===new Date().toDateString()?"":" on "+new Date(last).toLocaleDateString([],{weekday:"long"});
+  prepSheet("Finish this workout?","","Nothing has been logged since "+at+day+". Finishing ends it at "+at+", so the time stays accurate.",false);
+  const list=document.getElementById("opt-list");
+  const wrap=document.createElement("div");wrap.className="act-row";
+  const ok=document.createElement("button");ok.className="btn ok";ok.textContent="Finish at "+at;
+  ok.onclick=()=>{closeSheet();if(sessClockKey()===k)finishSession(last);};
+  const no=document.createElement("button");no.className="btn ghost";no.textContent="I'm still going";
+  no.onclick=()=>{markSessActivity(k);closeSheet();};
+  wrap.appendChild(ok);wrap.appendChild(no);list.appendChild(wrap);
+  openS();
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D.profile)closeStaleSessions();});
 const LOAD_ORDER=["var(--p25)","var(--p45)","var(--p35)","var(--p10)","var(--p5)","var(--p2)"];
 function paintLoad(){
   const host=document.getElementById("load-plates");if(!host)return;
@@ -4671,7 +4805,7 @@ function setView(name){
   document.querySelectorAll("#appnav button").forEach(b=>
     b.setAttribute("aria-current",b.dataset.view===name?"true":"false"));
   if(name==="calendar")renderCalendar();
-  if(name==="progress"){drawLift();drawBW();drawCardio();}
+  if(name==="progress"){drawYear();drawLift();drawBW();drawCardio();}
   if(name==="fuel")renderFood();
   window.scrollTo({top:0,behavior:"instant"});
 }
@@ -5309,6 +5443,68 @@ function drawVolume(){
     `<div class="stat"><b>${fmt(total)}</b><span>Muscle-sets</span></div>
      <div class="stat"><b>${inR} of ${VOL_ORDER.length}</b><span>Muscles at 10 to 20</span></div>`;
 }
+/* ==========================================================
+   YEAR IN REVIEW
+   Built only from what was logged: workouts, sets, volume,
+   the best month, the muscle trained most, the longest run of
+   training weeks, and the biggest gains in estimated max.
+   ========================================================== */
+function yearReview(y){
+  const ys=String(y),sessU={},sessDate={};
+  live(D.sessions).forEach(s=>{if(s.date&&s.date.slice(0,4)===ys){sessU[s.id]=s.unit||"lb";sessDate[s.id]=s.date;}});
+  const trained=new Set(),months={},musc={},lifts={};
+  let sets=0,vol=0;
+  live(D.sets).forEach(x=>{
+    const d=sessDate[x.session_id];if(!d||isWarm(x)||!(x.reps>0))return;
+    trained.add(x.session_id);sets++;
+    const w=x.weight>0?toDisp(x.weight,sessU[x.session_id]):0;
+    vol+=w*x.reps;
+    if(LIB[x.exercise_key]){
+      const m=musclesFor(x.exercise_key);m.prim.forEach(k=>{musc[k]=(musc[k]||0)+1;});
+      if(w>0){const v=e1rm(w,x.reps),L=lifts[x.exercise_key]=lifts[x.exercise_key]||{};
+        if(!L.firstDate||d<L.firstDate){L.firstDate=d;L.first=v;}
+        else if(d===L.firstDate&&v>L.first)L.first=v;
+        if(!L.best||v>L.best)L.best=v;
+        (L.days=L.days||new Set()).add(d);}
+    }
+  });
+  const workouts=trained.size;
+  trained.forEach(id=>{const m=sessDate[id].slice(5,7);months[m]=(months[m]||0)+1;});
+  const bm=Object.keys(months).sort((a,b)=>months[b]-months[a]||a.localeCompare(b))[0];
+  const tm=Object.keys(musc).sort((a,b)=>musc[b]-musc[a])[0];
+  /* longest run of back to back weeks with at least one workout */
+  const weeks=[...new Set([...trained].map(id=>dKey(mondayOf(new Date(sessDate[id]+"T12:00:00")))))].sort();
+  let run=0,bestRun=0,prev=null;
+  weeks.forEach(k=>{const d=new Date(k+"T12:00:00");
+    if(prev){const p=new Date(prev+"T12:00:00");p.setDate(p.getDate()+7);run=dKey(p)===k?run+1:1;}else run=1;
+    if(run>bestRun)bestRun=run;prev=k;});
+  const gains=Object.keys(lifts).map(id=>{const L=lifts[id];
+    return{id,name:LIB[id].n,from:L.first,to:L.best,gain:L.best-L.first,n:L.days.size};})
+    .filter(g=>g.n>=3&&g.gain>0).sort((a,b)=>(b.gain/b.from)-(a.gain/a.from)).slice(0,3);
+  return{y,workouts,sets,vol,bestMonth:bm?{m:+bm,n:months[bm]}:null,
+    topMuscle:tm?{k:tm,n:musc[tm]}:null,bestRun,gains};
+}
+function drawYear(){
+  const box=document.getElementById("yir");if(!box)return;
+  let y=new Date().getFullYear(),r=yearReview(y);
+  /* early January: last year's story is the one worth telling */
+  if(!r.workouts||(new Date().getMonth()===0&&r.workouts<4)){const r2=yearReview(y-1);if(r2.workouts)r=r2;}
+  if(!r.workouts){box.innerHTML="";return;}
+  const u=unit(),big=n=>n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e4?Math.round(n/1000)+"k":Math.round(n).toLocaleString();
+  const mName=m=>new Date(2000,m-1,1).toLocaleDateString([],{month:"long"});
+  box.innerHTML=`<h3 class="yir-h">Your ${r.y}</h3>
+    <div class="readout yir-stats">
+      <div class="stat"><b>${r.workouts}</b><span>Workouts</span></div>
+      <div class="stat"><b>${r.sets.toLocaleString()}</b><span>Sets</span></div>
+      <div class="stat"><b>${big(r.vol)}</b><span>${esc(u)} lifted</span></div>
+      <div class="stat"><b>${r.bestRun}</b><span>Weeks in a row</span></div>
+    </div>
+    ${r.bestMonth||r.topMuscle?`<p class="lede yir-line">${[
+      r.bestMonth?`Best month was <b>${mName(r.bestMonth.m)}</b> with ${r.bestMonth.n} workout${r.bestMonth.n>1?"s":""}.`:"",
+      r.topMuscle&&MNAME[r.topMuscle.k]?`Most trained: <b>${esc(MNAME[r.topMuscle.k])}</b>, ${r.topMuscle.n} sets.`:""].filter(Boolean).join(" ")}</p>`:""}
+    ${r.gains.length?`<div class="sum-h">Biggest gains in estimated max</div>${r.gains.map(g=>
+      `<div class="sum-row"><span class="nm">${esc(g.name)}</span><span class="fig">${Math.round(g.from)} \u2192 ${Math.round(g.to)} ${esc(u)} \u00b7 up ${Math.round(g.gain/g.from*100)}%</span></div>`).join("")}`:""}`;
+}
 function buildLiftPicker(){
   const counts={};
   Object.values(logIndex()).forEach(s=>Object.keys(s.entries||{}).forEach(id=>{
@@ -5476,15 +5672,17 @@ function collectPRs(){
   });
   return out.sort((a,b)=>(b.val-b.prev)-(a.val-a.prev));
 }
-async function finishSession(){
+async function finishSession(endAt){
+  /* endAt: when a forgotten workout is closed, it ends at the last logged set */
+  if(typeof endAt!=="number")endAt=null;
   await saveSession();
   const st=sessionStats();
   const startedAt=sessionStartedAt();
-  const dur=startedAt?(Date.now()-startedAt)/1000:0;
+  const dur=startedAt?((endAt||Date.now())-startedAt)/1000:0;
   const prs=collectPRs();
   const sessRow=findSession(S.date,progKey(),S.day);
   if(sessRow){if(startedAt)sessRow.started_at=new Date(startedAt).toISOString();
-    sessRow.ended_at=now();sessRow.updated_at=now();await persistTraining();}
+    sessRow.ended_at=endAt?new Date(endAt).toISOString():now();sessRow.updated_at=now();await persistTraining();}
   const perEx=Object.keys(S.cur).map(id=>{
     if(!LIB[id])return null;
     let vol=0,sets=0,topW=0;
@@ -5599,6 +5797,7 @@ function finishBoot(){
   S._calCache=null;
   setView(S.view||"train");
   startSessClockLoop();
+  closeStaleSessions();
   registerSW();
   if(sessionStartedAt())keepScreenOn();
   showInstallHint();
