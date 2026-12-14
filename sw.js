@@ -1,6 +1,6 @@
 /* Rakk service worker: makes the app open and run with no connection.
    Bump VERSION whenever any file in SHELL changes so phones pick up the update. */
-const VERSION = "rakk-v9";
+const VERSION = "rakk-v10";
 const SHELL_CACHE = VERSION + "-shell";
 const IMG_CACHE = "rakk-photos";
 const SHELL = [
@@ -81,6 +81,15 @@ self.addEventListener("fetch", e => {
     e.respondWith(photo(req));
   }
   /* anything else (cloud sync, YouTube links) goes straight to the network */
+});
+
+/* Background rest alert sent by the Supabase sender when a rest ends. */
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) {}
+  e.waitUntil(self.registration.showNotification(d.title || "Rest complete", {
+    body: d.body || "Back to it.", tag: "rest-timer", renotify: true, icon: "icons/icon-192.png"
+  }));
 });
 
 /* Tapping the "Rest complete" notification brings the app back. */

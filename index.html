@@ -3597,11 +3597,62 @@ function paintTimer(){
    "keep-alive" audio loop: on iPhone it took over the audio session and
    stopped the user's music every time a rest started. */
 function requestNotifyPermission(){
-  if(!("Notification" in window))return;
-  if(Notification.permission==="default"){try{Notification.requestPermission().catch(()=>{});}catch(e){}}
+  if(!("Notification" in window))return Promise.resolve();
+  if(Notification.permission==="default"){
+    try{return Promise.resolve(Notification.requestPermission()).catch(()=>{});}catch(e){}
+  }
+  return Promise.resolve();
+}
+
+/* ---- background rest alerts (Web Push) ----
+   iPhone pauses the app when the screen locks, so a local timer can't fire.
+   Instead the app tells a small sender in Supabase when the rest ends, and it
+   sends a push at that moment. iOS shows it on the lock screen and the watch.
+   Only works from the home-screen app (iOS 16.4+) with notifications allowed.
+   While Rakk is on screen near the end, the push is cancelled so the beep
+   alone marks it; leaving the app schedules it again. */
+const PUSH_URL="https://hmbqsfjmelpdzyiwmful.supabase.co/functions/v1/rest-alert";
+const RP={reg:null,key:null,sub:null,set:false};
+function b64uBytes(str){const b=atob(str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4));
+  return Uint8Array.from(b,c=>c.charCodeAt(0));}
+function pushCall(body){return fetch(PUSH_URL,{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(body),keepalive:true}).then(r=>r.ok?r.json():Promise.reject(r.status));}
+function pushReady(){
+  return !!(RP.reg&&RP.reg.pushManager&&RP.key&&"Notification" in window);
+}
+function pushInit(){
+  if(!("serviceWorker" in navigator)||!("PushManager" in window))return;
+  try{RP.key=localStorage.getItem("rakk-push-key");}catch(e){}
+  navigator.serviceWorker.ready.then(reg=>{RP.reg=reg;
+    return reg.pushManager.getSubscription().then(s=>{if(s)RP.sub=s.toJSON();});}).catch(()=>{});
+  if(!RP.key)pushCall({action:"key"}).then(d=>{if(d&&d.key){RP.key=d.key;
+    try{localStorage.setItem("rakk-push-key",d.key);}catch(e){}}}).catch(()=>{});
+}
+/* Called from the tap that starts a rest, so iOS can show its permission prompt. */
+function pushSubscribe(){
+  if(RP.sub)return Promise.resolve(RP.sub);
+  if(!pushReady()||Notification.permission==="denied")return Promise.resolve(null);
+  try{
+    return RP.reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(RP.key)})
+      .then(s=>{RP.sub=s.toJSON();return RP.sub;}).catch(()=>null);
+  }catch(e){return Promise.resolve(null);}
+}
+function pushSchedule(){
+  if(!T.id||T.endAt-Date.now()<2500)return;
+  const endAt=T.endAt,body=(T.name||"Rest")+": back to it.";
+  pushSubscribe().then(sub=>{
+    if(!sub||!T.id||T.endAt!==endAt)return;
+    return pushCall({action:"set",sub,at:new Date(endAt).toISOString(),title:"Rest complete",body})
+      .then(()=>{if(T.id&&T.endAt===endAt)RP.set=true;});
+  }).catch(()=>{});
+}
+function pushCancel(){
+  if(!RP.set||!RP.sub)return;
+  RP.set=false;pushCall({action:"cancel",endpoint:RP.sub.endpoint}).catch(()=>{});
 }
 function notifyRestDone(name){
   if(!("Notification" in window)||Notification.permission!=="granted"||!document.hidden)return;
+  if(RP.set)return; /* the push covers it */
   const body=(name||"Rest")+": back to it.";
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){
@@ -3615,7 +3666,8 @@ function notifyRestDone(name){
 function tickTimer(){
   T.left=Math.round((T.endAt-Date.now())/1000);
   paintTimer();
-  if(T.left<=0&&!T.beeped){T.beeped=true;beep();notifyRestDone(T.name);}
+  if(!document.hidden&&RP.set&&T.left<=4&&T.left>0)pushCancel();
+  if(T.left<=0&&!T.beeped){T.beeped=true;beep();notifyRestDone(T.name);RP.set=false;}
   if(T.left<=-45)stopTimer();
 }
 function startTimer(rest,name,setNo,ofSets){
@@ -3625,21 +3677,29 @@ function startTimer(rest,name,setNo,ofSets){
   document.getElementById("t-sub").textContent=`set ${setNo} of ${ofSets} done \u00b7 resting ${
     T.total>=60?(T.total/60).toFixed(T.total%60?1:0)+" min":T.total+" s"}`;
   document.getElementById("timer").classList.add("on");document.body.classList.add("timing");
-  requestNotifyPermission();primeAudio();
-  clearInterval(T.id);tickTimer();
-  T.id=setInterval(tickTimer,250);
+  primeAudio();
+  clearInterval(T.id);T.id=setInterval(tickTimer,250);tickTimer();
+  if(pushReady()&&Notification.permission!=="granted")pushSubscribe().then(pushSchedule);
+  else if(pushReady())pushSchedule();
+  else requestNotifyPermission();
 }
 function stopTimer(){
+  pushCancel();
   clearInterval(T.id);T.id=null;
   document.getElementById("timer").classList.remove("on");document.body.classList.remove("timing");
 }
 document.getElementById("t-skip").onclick=stopTimer;
 document.getElementById("t-add").onclick=()=>{T.endAt+=30000;T.beeped=false;
-  T.total=Math.max(T.total,Math.round((T.endAt-Date.now())/1000));tickTimer();};
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&T.id)tickTimer();});
+  T.total=Math.max(T.total,Math.round((T.endAt-Date.now())/1000));tickTimer();
+  if(RP.sub)pushSchedule();};
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&T.id)tickTimer();
+  if(document.hidden&&T.id&&!RP.set&&RP.sub)pushSchedule();
+});
 function registerSW(){
   if(!("serviceWorker" in navigator))return;
   navigator.serviceWorker.register("sw.js").catch(()=>{/* sw.js not deployed alongside this file yet. Notifications still work in the foreground */});
+  pushInit();
 }
 
 /* ==========================================================

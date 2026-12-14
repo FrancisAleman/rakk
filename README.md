@@ -21,6 +21,7 @@ Settings, tap **Import**, and choose the file or paste it.
 - Progression prompts, PR detection, plate maths, warm-up sets and a rest timer
 - Per-exercise history, strength curves, weekly sets per muscle, bodyweight trend
 - Set types (warm-up, drop, to failure), a "+ Drop set" button under any finished set, RIR, set notes, supersets, left/right reps, stall and deload coaching
+- Rest alerts on the lock screen and Apple Watch even while the app is closed (open from the home-screen icon and allow notifications; see supabase/README.md)
 - Pinned notes per exercise (seat height, pin, grip)
 - Food log: offline search of 8,387 USDA foods, barcode scanning, quick add, saved meals, copy yesterday
 - Cardio and steps, with weekly minutes against a 150 minute goal
