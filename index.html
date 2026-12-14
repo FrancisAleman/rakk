@@ -1034,61 +1034,62 @@ button,input,select,textarea{font-family:inherit}
 <body>
 <!-- Launch screen: the bar sits empty, then each pair of plates slides on
      (blue, yellow, red), the collars clamp and the wordmark fades in.
-     The sequence starts only after the app has loaded and painted, because the
-     page is large and an animation started during loading would already be
-     finished by the time the phone draws the first frame. Once per launch;
-     a tap skips it. -->
+     Built from plain boxes (not SVG) so iPhone runs the motion on the GPU and
+     it stays smooth while the app is still starting up underneath. It starts
+     after the page has loaded, so the first frame on screen is the empty bar.
+     A tap skips it; Settings has "Replay launch screen". -->
 <style>
 #splash{position:fixed;inset:0;z-index:9999;background:#12151A;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:22px;transition:opacity .3s ease-in}
+  align-items:center;justify-content:center;gap:26px;transition:opacity .3s ease-in}
 #splash.out{opacity:0}
-#splash svg{width:min(80vw,360px);height:auto;overflow:visible}
-#splash .sp-pl{opacity:0}
-#splash .sp-l{transform:translateX(-560px)}
-#splash .sp-r{transform:translateX(560px)}
-#splash .sp-col{transform-box:fill-box;transform-origin:center;transform:scaleY(0)}
-#splash .sp-word{font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:38px;letter-spacing:.04em;
-  color:#E9E7E1;opacity:0}
+#splash .sp-rig{position:relative;width:320px;height:160px;transform:scale(var(--sp-s,1))}
+#splash i{position:absolute;display:block;border-radius:4px}
+#splash .sp-bar{background:#E9E7E1;border-radius:3px}
+#splash .sp-pl{opacity:0;will-change:transform,opacity}
+#splash .sp-l{transform:translate3d(-260px,0,0)}
+#splash .sp-r{transform:translate3d(260px,0,0)}
+#splash .sp-col{background:#E9E7E1;border-radius:2px;transform:scaleY(0);will-change:transform}
+#splash .sp-word{font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:40px;letter-spacing:.04em;
+  color:#E9E7E1;opacity:0;will-change:opacity}
 #splash .sp-word em{font-style:normal;color:#80858f}
-#splash.go .sp-l{animation:sp-in-l .3s cubic-bezier(.25,.8,.35,1.2) both}
-#splash.go .sp-r{animation:sp-in-r .3s cubic-bezier(.25,.8,.35,1.2) both}
-#splash.go .sp-col{animation:sp-clamp .16s ease-out 1.12s both}
-#splash.go .sp-word{animation:sp-fade .3s ease-out 1.2s both}
-#splash.go svg{animation:sp-clank .12s ease-out 1.28s}
-@keyframes sp-in-l{0%{opacity:1;transform:translateX(-560px)}100%{opacity:1;transform:translateX(0)}}
-@keyframes sp-in-r{0%{opacity:1;transform:translateX(560px)}100%{opacity:1;transform:translateX(0)}}
+#splash.go .sp-l{animation:sp-in-l .34s cubic-bezier(.3,.8,.4,1.15) both}
+#splash.go .sp-r{animation:sp-in-r .34s cubic-bezier(.3,.8,.4,1.15) both}
+#splash.go .sp-col{animation:sp-clamp .18s ease-out 1.34s both}
+#splash.go .sp-word{animation:sp-fade .35s ease-out 1.45s both}
+@keyframes sp-in-l{0%{opacity:1;transform:translate3d(-260px,0,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes sp-in-r{0%{opacity:1;transform:translate3d(260px,0,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes sp-clamp{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
 @keyframes sp-fade{0%{opacity:0}100%{opacity:1}}
-@keyframes sp-clank{50%{transform:translateY(3px)}}
 @media (prefers-reduced-motion:reduce){#splash .sp-pl,#splash .sp-col,#splash .sp-word{animation:none!important;opacity:1;transform:none}}
 </style>
-<div id="splash" aria-hidden="true">
-  <svg viewBox="0 0 1024 512" role="presentation">
-    <rect x="150" y="242" width="724" height="28" rx="10" fill="#E9E7E1"/>
-    <rect class="sp-pl sp-l" style="animation-delay:0.05s" x="268" y="66" width="62" height="380" rx="12" fill="#2B5CC4"/><rect class="sp-pl sp-r" style="animation-delay:0.05s" x="694" y="66" width="62" height="380" rx="12" fill="#2B5CC4"/><rect class="sp-pl sp-l" style="animation-delay:0.39s" x="206" y="106" width="52" height="300" rx="12" fill="#E5B015"/><rect class="sp-pl sp-r" style="animation-delay:0.39s" x="766" y="106" width="52" height="300" rx="12" fill="#E5B015"/><rect class="sp-pl sp-l" style="animation-delay:0.73s" x="154" y="151" width="42" height="210" rx="12" fill="#C0342C"/><rect class="sp-pl sp-r" style="animation-delay:0.73s" x="828" y="151" width="42" height="210" rx="12" fill="#C0342C"/><rect class="sp-col" x="338" y="216" width="18" height="80" rx="5" fill="#E9E7E1"/><rect class="sp-col" x="668" y="216" width="18" height="80" rx="5" fill="#E9E7E1"/>
-  </svg>
-  <div class="sp-word">Ra<em>kk</em></div>
-</div>
+<div id="splash" aria-hidden="true"><div class="sp-rig"><i class="sp-bar" style="left:46.9px;top:75.6px;width:226.2px;height:8.8px"></i><i class="sp-pl sp-l" style="left:83.8px;top:20.6px;width:19.4px;height:118.8px;background:#2B5CC4;animation-delay:0.10s"></i><i class="sp-pl sp-r" style="left:216.9px;top:20.6px;width:19.4px;height:118.8px;background:#2B5CC4;animation-delay:0.10s"></i><i class="sp-pl sp-l" style="left:64.4px;top:33.1px;width:16.2px;height:93.8px;background:#E5B015;animation-delay:0.48s"></i><i class="sp-pl sp-r" style="left:239.4px;top:33.1px;width:16.2px;height:93.8px;background:#E5B015;animation-delay:0.48s"></i><i class="sp-pl sp-l" style="left:48.1px;top:47.2px;width:13.1px;height:65.6px;background:#C0342C;animation-delay:0.86s"></i><i class="sp-pl sp-r" style="left:258.8px;top:47.2px;width:13.1px;height:65.6px;background:#C0342C;animation-delay:0.86s"></i><i class="sp-col" style="left:105.6px;top:67.5px;width:5.6px;height:25.0px"></i><i class="sp-col" style="left:208.8px;top:67.5px;width:5.6px;height:25.0px"></i></div><div class="sp-word">Ra<em>kk</em></div></div>
 <script>
-(function(){
-  var el=document.getElementById("splash"),gone=false,started=false;
-  function done(){if(gone)return;gone=true;if(el&&el.parentNode)el.parentNode.removeChild(el);}
-  var seen=false;try{seen=sessionStorage.getItem("rakk-splash")==="1";sessionStorage.setItem("rakk-splash","1");}catch(e){}
-  if(seen){done();return;}
-  el.addEventListener("click",done);
+var RakkSplash=(function(){
+  var html=document.getElementById("splash").outerHTML;
   var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function go(){
-    if(started||gone)return;started=true;
-    if(reduce){setTimeout(function(){el.classList.add("out");},500);setTimeout(done,850);return;}
-    el.classList.add("go");
-    setTimeout(function(){el.classList.add("out");},1850);
-    setTimeout(done,2200);
+  function run(el,wait){
+    var gone=false,started=false;
+    function done(){if(gone)return;gone=true;if(el.parentNode)el.parentNode.removeChild(el);}
+    function go(){
+      if(started||gone)return;started=true;
+      if(reduce){setTimeout(function(){el.classList.add("out");},500);setTimeout(done,850);return;}
+      el.classList.add("go");
+      setTimeout(function(){el.classList.add("out");},2250);
+      setTimeout(done,2600);
+    }
+    el.addEventListener("click",done);
+    if(!wait){requestAnimationFrame(function(){requestAnimationFrame(go);});return;}
+    /* after load, a short pause so the app's own startup work is out of the way */
+    function afterLoad(){setTimeout(function(){requestAnimationFrame(function(){requestAnimationFrame(go);});},120);}
+    if(document.readyState==="complete")afterLoad();else window.addEventListener("load",afterLoad);
+    setTimeout(go,3500);setTimeout(done,7000);
   }
-  /* wait for the page to finish loading, then two frames so the empty bar is on screen first */
-  function afterPaint(){requestAnimationFrame(function(){requestAnimationFrame(go);});}
-  if(document.readyState==="complete")afterPaint();else window.addEventListener("load",afterPaint);
-  setTimeout(go,3500); /* safety net if load never fires */
-  setTimeout(done,6000);
+  run(document.getElementById("splash"),true);
+  return {replay:function(){
+    if(document.getElementById("splash"))return;
+    var t=document.createElement("div");t.innerHTML=html;var el=t.firstChild;
+    document.body.appendChild(el);run(el,false);
+  }};
 })();
 </script>
 
@@ -3632,6 +3633,7 @@ function requestNotifyPermission(){
    Only works from the home-screen app (iOS 16.4+) with notifications allowed.
    While Rakk is on screen near the end, the push is cancelled so the beep
    alone marks it; leaving the app schedules it again. */
+const RAKK_BUILD=12;
 const PUSH_URL="https://hmbqsfjmelpdzyiwmful.supabase.co/functions/v1/rest-alert";
 const RP={reg:null,key:null,sub:null,set:false};
 function b64uBytes(str){const b=atob(str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4));
@@ -4741,6 +4743,10 @@ function openSettings(){
         <button class="btn ghost sm" id="s-export">Export</button>
         <button class="btn ghost sm" id="s-import">Import</button>
       </div>
+    </div>
+    <div class="set-group"><h5>App</h5>
+      <div class="toggle-row"><div class="tt"><b>Launch screen</b><span>Rakk build ${RAKK_BUILD}</span></div>
+        <button class="btn sm ghost" id="s-splash">Replay</button></div>
     </div>`;
 
   box.querySelectorAll("[data-prog]").forEach(b=>b.onclick=()=>{
@@ -4758,6 +4764,7 @@ function openSettings(){
 
   document.getElementById("s-deload").onclick=()=>{deloadOn(todayKey())?endDeload():startDeload();closeSheet();};
   document.getElementById("s-hr").onclick=openShortcutGuide;
+  document.getElementById("s-splash").onclick=()=>{closeSheet();setTimeout(()=>RakkSplash.replay(),250);};
   document.getElementById("s-export").onclick=()=>ioSheet("export");
   document.getElementById("s-backup").onclick=async()=>{if(await saveBackupFile())closeSheet();};
   document.getElementById("s-import").onclick=()=>ioSheet("import");

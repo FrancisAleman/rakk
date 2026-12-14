@@ -1,6 +1,6 @@
 /* Rakk service worker: makes the app open and run with no connection.
    Bump VERSION whenever any file in SHELL changes so phones pick up the update. */
-const VERSION = "rakk-v11";
+const VERSION = "rakk-v12";
 const SHELL_CACHE = VERSION + "-shell";
 const IMG_CACHE = "rakk-photos";
 const SHELL = [
@@ -43,8 +43,10 @@ async function page(req) {
   const cache = await caches.open(SHELL_CACHE);
   try {
     const res = await Promise.race([
-      fetch(req),
-      new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), 3000))
+      /* no-cache: always ask GitHub whether the page changed, so an update
+         shows up on the next open instead of up to 10 minutes later */
+      fetch(req.url, { cache: "no-cache", credentials: "same-origin" }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), 4000))
     ]);
     if (res.ok) cache.put("index.html", res.clone());
     return res;
