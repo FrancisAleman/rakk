@@ -960,7 +960,20 @@ code{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--bone)}
 .ft-val{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
 .ft-val b{color:var(--bone);font-weight:500}
 .ft-val em{display:block;font-style:normal;font-family:"IBM Plex Sans",sans-serif;font-size:11px;color:var(--dim)}
-.food-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.ft-cal{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.ft-big b{font-family:"IBM Plex Mono",monospace;font-size:30px;font-weight:500;color:var(--bone)}
+.ft-big span{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted)}
+.ft-cal em{font-style:normal;font-size:13px;color:var(--muted);white-space:nowrap}
+.ft-track.big{display:block;height:10px;margin-top:6px;border-radius:5px}
+.ft-mac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.ftm{display:flex;flex-direction:column;gap:5px;min-width:0}
+.ftm-n{font-size:12px;color:#C2C8D2}
+.ftm-v{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);white-space:nowrap}
+.ftm-v b{color:var(--bone);font-weight:500;font-size:15px}
+.ftm .ft-track{display:block;height:6px}
+.ftm-l{font-size:11px;color:var(--dim);white-space:nowrap}
+.food-add{display:block;width:100%;margin-top:18px}
+.fs-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .fsub{margin:22px 0 8px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
 .fu-list,.fm-list{display:flex;flex-direction:column;gap:6px}
 .fu,.fm,.fl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);
@@ -1001,10 +1014,13 @@ code{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--bone)}
 .fmeal-h span{flex:1;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted)}
 .fmeal-add{background:transparent;border:1px solid var(--line);border-radius:var(--radius);color:var(--bone);font:inherit;font-size:13px;
   padding:6px 12px;min-height:36px;cursor:pointer}
-.fmeal-empty{font-size:13px;color:var(--dim);padding:2px 0 4px}
+.fmeal.empty{margin-top:4px}
+.fmeal.empty .fmeal-h{margin:0;padding:6px 0;border-top:1px solid var(--line);align-items:center}
+.fmeal.empty .fmeal-h b{font-size:15px;font-weight:500;color:var(--muted)}
+.fmeal-rep{background:transparent;border:0;color:var(--beat);font:inherit;font-size:13px;padding:6px 6px;min-height:36px;cursor:pointer}
 .fmeal .fm{margin-bottom:6px}
-.fpro{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--p25);border-radius:var(--radius);padding:12px 13px}
-.fpro-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.fpro{margin-top:20px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--p25);border-radius:var(--radius);padding:12px 13px}
+.fpro-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;background:transparent;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .fpro-h b{font-size:15px;color:var(--bone)}
 .fpro-h span{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted)}
 .fpro .fu-list{margin-top:10px}
@@ -1274,17 +1290,11 @@ var RakkSplash=(function(){
       <div class="cal-month" id="food-day">Today</div>
       <button class="cal-nav" id="food-next" aria-label="Next day">&#8250;</button>
     </div>
-    <div class="food-tot" id="food-tot"></div>
-    <div class="food-acts">
-      <button class="btn sm" id="food-search">Search foods</button>
-      <button class="btn sm ghost" id="food-scan">Scan barcode</button>
-      <button class="btn sm ghost" id="food-quick">Quick add</button>
-    </div>
     <div id="food-pending"></div>
-    <div id="food-protein"></div>
-    <div id="food-usual"></div>
-    <div id="food-meals"></div>
+    <div class="food-tot" id="food-tot"></div>
+    <button class="btn food-add" id="food-search">+ Add food</button>
     <div id="food-list"></div>
+    <div id="food-protein"></div>
     <div id="food-week"></div>
     <p class="how-note">Food data: USDA FoodData Central (SR Legacy), and Open Food Facts for barcodes and brand search.</p>
   </section>
@@ -4399,19 +4409,19 @@ function renderFood(){
   document.getElementById("food-day").textContent=niceDay(day);
   document.getElementById("food-next").disabled=day>=todayKey();
   const list=foodOn(day),tot=sumMacros(list),tg=foodTargets();
-  const row=(name,have,want,u,color)=>{
-    const pct=want?Math.min(100,have/want*100):0;
-    const left=want?Math.round(want-have):null;
-    return `<div class="ft-row"><span class="ft-name">${name}</span>
-      <span class="ft-track"><i style="width:${pct}%;background:${color}"></i></span>
-      <span class="ft-val"><b>${Math.round(have).toLocaleString()}</b>${want?` / ${Math.round(want).toLocaleString()}`:""} ${u}${
-        left==null?"":`<em>${left>=0?left.toLocaleString()+" left":(-left).toLocaleString()+" over"}</em>`}</span></div>`;
-  };
+  const pctOf=(have,want)=>want?Math.min(100,have/want*100):0;
+  const leftTxt=(have,want,u)=>{if(!want)return"";const l=Math.round(want-have);
+    return l>=0?l.toLocaleString()+(u?" "+u:"")+" left":(-l).toLocaleString()+(u?" "+u:"")+" over";};
+  const mac=(name,have,want,color)=>`<div class="ftm"><span class="ftm-n">${name}</span>
+    <span class="ftm-v"><b>${Math.round(have)}</b>${want?" / "+Math.round(want):""} g</span>
+    <span class="ft-track"><i style="width:${pctOf(have,want)}%;background:${color}"></i></span>
+    <span class="ftm-l">${leftTxt(have,want,"")}</span></div>`;
+  const kT=tg&&tg.kcal;
   document.getElementById("food-tot").innerHTML=
-    row("Calories",tot.kcal,tg&&tg.kcal,"kcal","var(--chalk)")+
-    row("Protein",tot.p,tg&&tg.p,"g","var(--p25)")+
-    row("Carbs",tot.c,tg&&tg.c,"g","var(--p45)")+
-    row("Fat",tot.f,tg&&tg.f,"g","var(--p35)")+
+    `<div class="ft-cal"><div class="ft-big"><b>${Math.round(tot.kcal).toLocaleString()}</b><span>${kT?" / "+Math.round(kT).toLocaleString():""} kcal</span></div>
+      <em>${leftTxt(tot.kcal,kT,"kcal")}</em></div>
+    <span class="ft-track big"><i style="width:${pctOf(tot.kcal,kT)}%;background:var(--chalk)"></i></span>
+    <div class="ft-mac">${mac("Protein",tot.p,tg&&tg.p,"var(--p25)")}${mac("Carbs",tot.c,tg&&tg.c,"var(--p45)")}${mac("Fat",tot.f,tg&&tg.f,"var(--p35)")}</div>`+
     (tg?"":`<p class="hidden-note">Fill in Targets below to see what's left for the day.</p>`);
 
   /* scans waiting for a connection */
@@ -4421,33 +4431,14 @@ function renderFood(){
   pend.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{
     const q=D.log.bcq[+b.dataset.q];lookupBarcode(q.code,q.date);});
 
-  /* one tap: what you usually eat around this time */
-  const usual=usualFoods();
-  const uBox=document.getElementById("food-usual");
-  uBox.innerHTML=usual.length?`<h5 class="fsub">Usual around now</h5><div class="fu-list">${usual.map((u,i)=>
-    `<button class="fu" data-u="${i}"><span class="fu-n">${esc(u.name)}</span><span class="fu-q">${esc(u.qty)} · ${Math.round(u.kcal)} kcal</span><b aria-hidden="true">+</b></button>`).join("")}</div>`:"";
-  uBox.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{
-    const u=usual[+b.dataset.u];logFood(Object.assign({},u,{meal:mealNow()}),day);showToast("Logged "+u.name);});
-
-  const mBox=document.getElementById("food-meals");
-  const yest=foodOn(addDays(day,-1));
-  mBox.innerHTML=(D.log.meals.length||yest.length)?`<h5 class="fsub">Meals</h5><div class="fm-list">${
-    D.log.meals.map((m,i)=>`<button class="fm" data-m="${i}"><b>${esc(m.name)}</b><span>${Math.round(sumMacros(m.items).kcal)} kcal · ${m.items.length} item${m.items.length>1?"s":""}</span></button>`).join("")}${
-    yest.length?`<button class="fm ghost" id="fm-copy"><b>Copy ${day===todayKey()?"yesterday":"the day before"}</b><span>${yest.length} item${yest.length>1?"s":""} · ${Math.round(sumMacros(yest).kcal)} kcal</span></button>`:""}</div>`:"";
-  mBox.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>openMeal(+b.dataset.m));
-  const cp=document.getElementById("fm-copy");
-  if(cp)cp.onclick=()=>{yest.forEach(x=>logFood(Object.assign({},x,{meal:mealOf(x)}),day,true));persistLog();renderFood();showToast("Copied "+yest.length+" items");};
-
   const lBox=document.getElementById("food-list");
   lBox.innerHTML=MEALS.map(([m,mn])=>{
     const items=list.filter(x=>mealOf(x)===m),t=sumMacros(items);
-    let body;
-    if(items.length)body=items.map(x=>`<button class="fl" data-id="${x.id}"><span class="fl-n">${esc(x.name)}<small>${esc(x.qty||"")}</small></span>
+    const body=items.map(x=>`<button class="fl" data-id="${x.id}"><span class="fl-n">${esc(x.name)}<small>${esc(x.qty||"")}</small></span>
       <span class="fl-k">${Math.round(x.kcal)}<small>kcal · ${Math.round(x.p)} g protein</small></span></button>`).join("");
-    else{const last=lastMeal(day,m);
-      body=last?`<button class="fm ghost" data-rep="${m}"><b>Repeat ${esc(dayWord(last.d,day))} ${mn.toLowerCase()}</b><span>${last.items.length} item${last.items.length>1?"s":""} · ${Math.round(sumMacros(last.items).kcal)} kcal · ${Math.round(sumMacros(last.items).p)} g protein</span></button>`
-        :`<div class="fmeal-empty">Nothing logged</div>`;}
-    return `<div class="fmeal"><div class="fmeal-h"><b>${mn}</b><span>${items.length?Math.round(t.kcal).toLocaleString()+" kcal · "+Math.round(t.p)+" g protein":""}</span>
+    const last=items.length?null:lastMeal(day,m);
+    return `<div class="fmeal${items.length?"":" empty"}"><div class="fmeal-h"><b>${mn}</b><span>${items.length?Math.round(t.kcal).toLocaleString()+" kcal · "+Math.round(t.p)+" g protein":""}</span>${
+      last?`<button class="fmeal-rep" data-rep="${m}" aria-label="Repeat ${esc(dayWord(last.d,day))} ${mn.toLowerCase()}">Repeat</button>`:""}
       <button class="fmeal-add" data-add="${m}" aria-label="Add to ${mn.toLowerCase()}">+ Add</button></div>${body}</div>`;
   }).join("")+(list.length?`<div class="sheet-foot"><button class="btn sm ghost" id="fl-meal">Save as a meal</button></div>`:"");
   lBox.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
@@ -4456,7 +4447,7 @@ function renderFood(){
   lBox.querySelectorAll("[data-rep]").forEach(b=>b.onclick=()=>{
     const m=b.dataset.rep,last=lastMeal(day,m);if(!last)return;
     last.items.forEach(x=>logFood(Object.assign({},x,{meal:m}),day,true));persistLog();renderFood();
-    showToast("Logged "+MEAL_NAME[m].toLowerCase()+", "+last.items.length+" item"+(last.items.length>1?"s":""));});
+    showToast("Repeated "+dayWord(last.d,day)+" "+MEAL_NAME[m].toLowerCase()+", "+last.items.length+" item"+(last.items.length>1?"s":""));});
   const sm=document.getElementById("fl-meal");if(sm)sm.onclick=()=>saveMealSheet(list);
   renderProteinIdeas(day,tot,tg);
   renderWeek(day,tg);
@@ -4505,11 +4496,13 @@ function renderProteinIdeas(day,tot,tg){
   if(day!==todayKey()||pLeft==null||pLeft<15){box.innerHTML="";return;}
   const kLeft=tg.kcal?Math.round(tg.kcal-tot.kcal):null;
   const ideas=proteinIdeas(pLeft,kLeft);
-  box.innerHTML=`<div class="fpro"><div class="fpro-h"><b>${pLeft} g protein left</b><span>${kLeft==null?"":kLeft>=0?kLeft.toLocaleString()+" kcal left":(-kLeft).toLocaleString()+" kcal over"}</span></div>
-    ${ideas.length?`<div class="fu-list">${ideas.map((u,i)=>`<button class="fu" data-pi="${i}"><span class="fu-n">${esc(u.name)}</span>
+  const open=!!S.proOpen;
+  box.innerHTML=`<div class="fpro${open?" open":""}"><button class="fpro-h" id="fpro-t" aria-expanded="${open}"><b>${pLeft} g protein left</b><span>${open?"Hide ideas":"See ideas"}</span></button>
+    ${!open?"":ideas.length?`<div class="fu-list">${ideas.map((u,i)=>`<button class="fu" data-pi="${i}"><span class="fu-n">${esc(u.name)}</span>
       <span class="fu-q">${esc(u.qty)} · ${Math.round(u.p)} g · ${Math.round(u.kcal)} kcal</span><b aria-hidden="true">+</b></button>`).join("")}</div>
       <p class="hidden-note">${ideas.every(u=>u.mine)?"From foods you log often.":ideas.some(u=>u.mine)?"From foods you log often, plus a few lean picks.":"Lean, high-protein picks. Foods you log often show up here over time."}</p>`
       :`<p class="hidden-note">Nothing you usually eat fits in the calories you have left.</p>`}</div>`;
+  document.getElementById("fpro-t").onclick=()=>{S.proOpen=!open;renderProteinIdeas(day,tot,tg);};
   box.querySelectorAll("[data-pi]").forEach(b=>b.onclick=()=>{
     const u=ideas[+b.dataset.pi];logFood({name:u.name,qty:u.qty,kcal:u.kcal,p:u.p,c:u.c,f:u.f,src:u.src,meal:mealNow()},day);showToast("Logged "+u.name);});
 }
@@ -4570,8 +4563,8 @@ function openFoodSearch(){
   prepSheet("Add food","Search your foods and the USDA database","",false);
   const box=document.getElementById("sheet-extra");
   box.innerHTML=`<input class="fs-q" id="fs-q" type="search" placeholder="e.g. chicken breast, eggs, fairlife" autocomplete="off" enterkeyhint="search">
-    <div id="fs-res" class="fs-res"></div>
-    <div class="sheet-foot"><button class="btn sm ghost" id="fs-scan">Scan barcode</button><button class="btn sm ghost" id="fs-new">Create a food</button><button class="btn sm ghost" id="fs-quick">Quick add</button></div>`;
+    <div class="fs-acts"><button class="btn sm ghost" id="fs-scan">Scan barcode</button><button class="btn sm ghost" id="fs-quick">Quick add</button><button class="btn sm ghost" id="fs-new">Create a food</button></div>
+    <div id="fs-res" class="fs-res"></div>`;
   const q=document.getElementById("fs-q"),res=document.getElementById("fs-res");
   let offFor=null,offHits=null,offMsg="";
   const recentNames=new Set(recentFoods().map(x=>x.name));
@@ -4596,12 +4589,24 @@ function openFoodSearch(){
   const draw=()=>{
     const v=q.value.trim();
     if(!v){
-      const rec=recentFoods();
-      res.innerHTML=(rec.length?`<h5 class="fsub">Recent</h5>`+rec.map((x,i)=>
+      const day=S.foodDate||todayKey(),usual=usualFoods().slice(0,5),yest=foodOn(addDays(day,-1));
+      const uKeys=new Set(usual.map(u=>u.name+"|"+u.qty)),rec=recentFoods().filter(x=>!uKeys.has(x.name+"|"+x.qty));
+      const quick=(D.log.meals.length||yest.length)?`<h5 class="fsub">Meals</h5><div class="fm-list">${
+        D.log.meals.map((m,i)=>`<button class="fm" data-m="${i}"><b>${esc(m.name)}</b><span>${Math.round(sumMacros(m.items).kcal)} kcal · ${m.items.length} item${m.items.length>1?"s":""}</span></button>`).join("")}${
+        yest.length?`<button class="fm ghost" id="fs-copy"><b>Copy ${day===todayKey()?"yesterday":"the day before"}</b><span>${yest.length} item${yest.length>1?"s":""} · ${Math.round(sumMacros(yest).kcal).toLocaleString()} kcal</span></button>`:""}</div>`:"";
+      res.innerHTML=(usual.length?`<h5 class="fsub">Usual around now</h5><div class="fu-list">${usual.map((u,i)=>
+        `<button class="fu" data-u="${i}"><span class="fu-n">${esc(u.name)}</span><span class="fu-q">${esc(u.qty)} · ${Math.round(u.kcal)} kcal</span><b aria-hidden="true">+</b></button>`).join("")}</div>`:"")+
+        quick+
+        (rec.length?`<h5 class="fsub">Recent</h5>`+rec.map((x,i)=>
         `<button class="opt" data-rec="${i}"><div class="on">${esc(x.name)}</div><div class="oc">${esc(x.qty||"")}${x.qty?" · ":""}${Math.round(x.kcal)} kcal · ${r1(x.p)} g protein</div></button>`).join(""):"")+
         (D.log.foods.length?`<h5 class="fsub">Your foods</h5>`+D.log.foods.map((f,i)=>
         `<button class="opt" data-my="${i}"><div class="on">${esc(f.name)}</div><div class="oc">${esc(f.serv||"1 serving")} · ${Math.round(f.kcal)} kcal · ${r1(f.p)} g protein</div></button>`).join(""):"")||
         `<p class="hidden-note">Type a food, like "chicken breast", "eggs" or "rice". For a brand, search and then tap Search brands online.</p>`;
+      res.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{
+        const u=usual[+b.dataset.u];logFood(Object.assign({},u,{meal:S.addMeal||mealNow()}),day);closeSheet();showToast("Logged "+u.name);});
+      res.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>openMeal(+b.dataset.m));
+      const cp=document.getElementById("fs-copy");
+      if(cp)cp.onclick=()=>{yest.forEach(x=>logFood(Object.assign({},x,{meal:mealOf(x)}),day,true));persistLog();renderFood();closeSheet();showToast("Copied "+yest.length+" items");};
       res.querySelectorAll("[data-my]").forEach(b=>b.onclick=()=>openPortion(myFoods().find(f=>f.src==="custom"&&f.id===D.log.foods[+b.dataset.my].id)));
       res.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>{
         const x=rec[+b.dataset.rec];
@@ -5888,8 +5893,6 @@ document.getElementById("add-exercise").onclick=openAddExercise;
 document.getElementById("add-cardio").onclick=()=>openCardio(null);
 document.getElementById("pg-cardio").onclick=()=>openCardio(null,todayKey());
 document.getElementById("food-search").onclick=()=>{S.addMeal=null;openFoodSearch();};
-document.getElementById("food-scan").onclick=()=>{S.addMeal=null;openScan();};
-document.getElementById("food-quick").onclick=()=>{S.addMeal=null;openQuickAdd(null);};
 document.getElementById("food-prev").onclick=()=>{S.foodDate=addDays(S.foodDate||todayKey(),-1);renderFood();};
 document.getElementById("food-next").onclick=()=>{const n=addDays(S.foodDate||todayKey(),1);if(n<=todayKey()){S.foodDate=n;renderFood();}};
 document.getElementById("st-date").value=todayKey();
