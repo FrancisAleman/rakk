@@ -23,7 +23,8 @@ Settings, tap **Import**, and choose the file or paste it.
 - Set types (warm-up, drop, to failure), a "+ Drop set" button under any finished set, RIR, set notes, supersets, left/right reps, stall and deload coaching
 - Rest alerts on the lock screen and Apple Watch even while the app is closed (open from the home-screen icon and allow notifications; see supabase/README.md)
 - Pinned notes per exercise (seat height, pin, grip)
-- Food log: offline search of 8,387 USDA foods, barcode scanning, quick add, saved meals, copy yesterday
+- Food log: breakfast, lunch, dinner and snack sections, offline search of 8,387 USDA foods with everyday names first, brand search online, barcode scanning, quick add, saved meals, repeat a meal, copy yesterday
+- Protein left ideas from foods you log often, and a weekly card with average calories, protein and a protein streak
 - Cardio and steps, with weekly minutes against a 150 minute goal
 - Apple Watch heart rate and calories through an iOS Shortcut
 - Calorie and macro targets that calibrate from your weigh-ins and your food log
@@ -50,5 +51,5 @@ Exercise photos load from that repository and are cached on the phone after firs
 Fonts: Barlow Condensed and IBM Plex, both under the SIL Open Font License.
 
 - Food data: USDA National Nutrient Database for Standard Reference, Release 28 (public domain), built by `tools/build-foods.py`
-- Barcode lookups: Open Food Facts (ODbL), fetched on the phone when you scan
+- Barcode and brand lookups: Open Food Facts (ODbL), fetched on the phone when you scan or search a brand
 - Barcode reading: zxing-wasm (MIT), in `vendor/zxing`

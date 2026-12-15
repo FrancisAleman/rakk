@@ -993,6 +993,34 @@ code{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--bone)}
 .scan-box video{width:100%;height:100%;object-fit:cover;display:block}
 .scan-frame{position:absolute;left:8%;right:8%;top:25%;bottom:25%;border:2px solid rgba(245,243,238,.85);border-radius:8px;
   box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+/* meal sections, protein ideas, weekly averages */
+.fmeal{margin-top:22px}
+.fmeal-h{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.fmeal-h b{font-size:16px;font-weight:600;color:var(--bone)}
+.fmeal-h span{flex:1;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted)}
+.fmeal-add{background:transparent;border:1px solid var(--line);border-radius:var(--radius);color:var(--bone);font:inherit;font-size:13px;
+  padding:6px 12px;min-height:36px;cursor:pointer}
+.fmeal-empty{font-size:13px;color:var(--dim);padding:2px 0 4px}
+.fmeal .fm{margin-bottom:6px}
+.fpro{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--p25);border-radius:var(--radius);padding:12px 13px}
+.fpro-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.fpro-h b{font-size:15px;color:var(--bone)}
+.fpro-h span{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted)}
+.fpro .fu-list{margin-top:10px}
+.fpro .fu{background:var(--surface-2)}
+.fpro .hidden-note{margin-top:8px}
+.fwk{margin-top:26px}
+.fwk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fwk-c{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.fwk-c span{display:block;font-size:12px;color:var(--muted)}
+.fwk-c b{font-family:"IBM Plex Mono",monospace;font-size:18px;font-weight:500;color:var(--bone)}
+.fwk-bars{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:100%;gap:6px;align-items:end;height:84px;margin-top:12px;position:relative}
+.fwk-bars i{display:block;border-radius:3px 3px 0 0;background:var(--surface-2);min-height:3px}
+.fwk-bars i.hit{background:var(--p25)}
+.fwk-bars em{position:absolute;left:0;right:0;border-top:1px dashed var(--muted);pointer-events:none}
+.fwk-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:4px;text-align:center;font-size:11px;color:var(--dim)}
+.off-btn{border-style:dashed !important}
+.off-head{margin:14px 0 6px;font-size:12px;font-weight:600;color:var(--muted)}
 /* ---------- cardio ---------- */
 #cardio-list{margin-top:14px}
 .cardio-h{font-size:17px;margin:6px 0 8px}
@@ -1251,10 +1279,12 @@ var RakkSplash=(function(){
       <button class="btn sm ghost" id="food-quick">Quick add</button>
     </div>
     <div id="food-pending"></div>
+    <div id="food-protein"></div>
     <div id="food-usual"></div>
     <div id="food-meals"></div>
     <div id="food-list"></div>
-    <p class="how-note">Food data: USDA FoodData Central (SR Legacy) and Open Food Facts for barcodes.</p>
+    <div id="food-week"></div>
+    <p class="how-note">Food data: USDA FoodData Central (SR Legacy), and Open Food Facts for barcodes and brand search.</p>
   </section>
   <section class="panel">
     <h2>Targets</h2>
@@ -3767,7 +3797,7 @@ function requestNotifyPermission(){
    Only works from the home-screen app (iOS 16.4+) with notifications allowed.
    While Rakk is on screen near the end, the push is cancelled so the beep
    alone marks it; leaving the app schedules it again. */
-const RAKK_BUILD=14;
+const RAKK_BUILD=15;
 const PUSH_URL="https://hmbqsfjmelpdzyiwmful.supabase.co/functions/v1/rest-alert";
 const RP={reg:null,key:null,sub:null,set:false};
 function b64uBytes(str){const b=atob(str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4));
@@ -3866,7 +3896,7 @@ function openS(){document.getElementById("sheet-bg").classList.add("on");
   document.getElementById("sheet").classList.add("on");}
 function sheetCleanup(){if(S.onSheetClose){const f=S.onSheetClose;S.onSheetClose=null;try{f();}catch(e){}}}
 function closeSheet(){sheetCleanup();document.getElementById("sheet-bg").classList.remove("on");
-  document.getElementById("sheet").classList.remove("on");S.sheetSlot=null;}
+  document.getElementById("sheet").classList.remove("on");S.sheetSlot=null;S.addMeal=null;}
 function prepSheet(title,sub,why,showReset){
   sheetCleanup();
   document.getElementById("sheet-title").textContent=title;
@@ -4261,9 +4291,17 @@ function loadFoods(){
   if(!FOODS_P)FOODS_P=fetch("data/foods.json").then(r=>r.json()).then(a=>{
     FOODS=a.map(x=>({name:x[0],lc:x[0].toLowerCase(),per100:{kcal:x[1],p:x[2],c:x[3],f:x[4]},
       servings:[[x[5],x[6]],[x[7],x[8]]].filter(s=>s[0]).map(s=>({g:s[0],label:s[1].replace(/\s+/g," ").trim()})),src:"usda"}));
+    /* everyday names first: "Chicken breast, cooked" instead of "Chicken, broilers or fryers, breast, ..." */
+    const byName=new Map(FOODS.map(f=>[f.name,f]));
+    COMMON_FOODS.forEach(([nm,usda,kw,def,add],ord)=>{const b=byName.get(usda);if(!b)return;
+      FOODS.push(Object.assign({},b,{name:nm,lc:nm.toLowerCase(),common:true,ord,kw:kw||"",usda,def:def||null,
+        servings:(add?[{g:add[0],label:add[1]}]:[]).concat(b.servings)}));});
+    FOODS.forEach(foodTokens);
     return FOODS;}).catch(e=>{FOODS_P=null;throw e;});
   return FOODS_P;
 }
+/* everyday name | USDA row | extra words people search for */
+const COMMON_FOODS=[["Chicken breast, cooked","Chicken, broilers or fryers, breast, meat only, cooked, roasted","grilled baked",["oz",6]],["Chicken thigh, cooked","Chicken, broilers or fryers, thigh, meat only, cooked, roasted","grilled baked"],["Rotisserie chicken breast","Chicken, broilers or fryers, breast, meat only, cooked, rotisserie, original seasoning",""],["Egg, whole","Egg, whole, raw, fresh",""],["Egg, scrambled","Egg, whole, cooked, scrambled",""],["Egg, fried","Egg, whole, cooked, fried",""],["Egg, hard-boiled","Egg, whole, cooked, hard-boiled","boiled",0,[50,"1 large"]],["Egg whites","Egg, white, raw, fresh","egg white liquid"],["White rice, cooked","Rice, white, long-grain, regular, enriched, cooked",""],["Brown rice, cooked","Rice, brown, long-grain, cooked",""],["Oatmeal, cooked","Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt","oats porridge"],["Oats, dry","Cereals, oats, regular and quick, not fortified, dry","oatmeal rolled old fashioned quick",0,[40.5,"0.5 cup"]],["Instant oatmeal packet","Cereals, oats, instant, fortified, plain, dry","oats"],["Bread, whole wheat","Bread, whole-wheat, commercially prepared","toast slice"],["Bread, white","Bread, white, commercially prepared (includes soft bread crumbs)","toast slice"],["Flour tortilla","Tortillas, ready-to-bake or -fry, flour, refrigerated","tortillas wrap burrito"],["Corn tortilla","Tortillas, ready-to-bake or -fry, corn","tortillas taco"],["Pasta, cooked","Pasta, cooked, enriched, without added salt","spaghetti penne noodles"],["Potato, baked","Potatoes, baked, flesh and skin, without salt","potatoes",0,[173,"1 medium"]],["Sweet potato, baked","Sweet potato, cooked, baked in skin, flesh, without salt","potatoes yam",0,[114,"1 medium"]],["Ground beef 90% lean, cooked","Beef, ground, 90% lean meat / 10% fat, crumbles, cooked, pan-browned","hamburger meat",["oz",4]],["Ground beef 93% lean, cooked","Beef, ground, 93% lean meat / 7% fat, crumbles, cooked, pan-browned","hamburger meat",["oz",4]],["Ground turkey 93% lean, cooked","Ground turkey, 93% lean, 7% fat, pan-broiled crumbles","",["oz",4]],["Sirloin steak, cooked","Beef, top sirloin, steak, separable lean and fat, trimmed to 0\" fat, all grades, cooked, broiled","beef",["oz",6]],["Pork tenderloin, cooked","Pork, fresh, loin, tenderloin, separable lean and fat, cooked, roasted",""],["Salmon, cooked","Fish, salmon, Atlantic, farmed, cooked, dry heat","fish",["oz",6]],["Tuna, canned in water","Fish, tuna, light, canned in water, drained solids","fish",["v1",1]],["Tilapia, cooked","Fish, tilapia, cooked, dry heat","fish"],["Shrimp, cooked","Crustaceans, shrimp, cooked (not previously frozen)",""],["Ham, sliced","Ham, sliced, packaged (96% fat free, water added)","deli"],["Milk, 2%","Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",""],["Milk, whole","Milk, whole, 3.25% milkfat, with added vitamin D",""],["Milk, skim","Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)","nonfat"],["Greek yogurt, plain nonfat","Yogurt, Greek, plain, nonfat",""],["Greek yogurt, plain lowfat","Yogurt, Greek, plain, lowfat",""],["Cottage cheese, lowfat","Cheese, cottage, lowfat, 2% milkfat",""],["Cheddar cheese","Cheese, cheddar","",0,[28.4,"1 oz"]],["Mozzarella, part-skim","Cheese, mozzarella, low moisture, part-skim","",0,[28.4,"1 oz"]],["Whey protein powder","Beverages, Protein powder whey based","shake scoop",0,[32,"1 scoop"]],["Banana","Bananas, raw","",0,[118,"1 medium"]],["Apple","Apples, raw, with skin","",0,[182,"1 medium"]],["Blueberries","Blueberries, raw","berries"],["Strawberries","Strawberries, raw","berries"],["Orange","Oranges, raw, all commercial varieties","",["v1",1]],["Grapes","Grapes, red or green (European type, such as Thompson seedless), raw",""],["Avocado","Avocados, raw, all commercial varieties","",0,[100.5,"half an avocado"]],["Mango","Mangos, raw",""],["Pineapple","Pineapple, raw, all varieties",""],["Watermelon","Watermelon, raw",""],["Plantain, fried","Plantains, yellow, fried, Latino restaurant","maduros"],["Broccoli, cooked","Broccoli, cooked, boiled, drained, without salt",""],["Spinach","Spinach, raw",""],["Carrots","Carrots, raw",""],["Tomato","Tomatoes, red, ripe, raw, year round average","",0,[123,"1 medium"]],["Onion","Onions, raw",""],["Corn","Corn, sweet, yellow, cooked, boiled, drained, without salt",""],["Black beans, cooked","Beans, black, mature seeds, cooked, boiled, without salt",""],["Pinto beans, cooked","Beans, pinto, mature seeds, cooked, boiled, without salt",""],["Quinoa, cooked","Quinoa, cooked",""],["Peanut butter","Peanut butter, smooth style, with salt","pb"],["Olive oil","Oil, olive, salad or cooking",""],["Butter","Butter, salted",""],["Bagel, plain","Bagels, plain, enriched, with calcium propionate (includes onion, poppy, sesame)",""],["Cheerios","Cereals ready-to-eat, GENERAL MILLS, CHEERIOS","cereal"],["Hummus","Hummus, commercial","",0,[30,"2 tbsp"]],["Orange juice","Orange juice, raw","oj"],["Coffee, black","Beverages, coffee, brewed, prepared with tap water","",0,[237,"1 cup"]],["Popcorn, air-popped","Snacks, popcorn, air-popped","",["v0",3]],["Dark chocolate","Chocolate, dark, 70-85% cacao solids",""],["Beer","Alcoholic beverage, beer, regular, all","",0,[356,"1 can (12 fl oz)"]],["Pizza, cheese slice","Fast Food, Pizza Chain, 14\" pizza, cheese topping, regular crust",""]];
 /* custom foods and scanned products, shaped like USDA rows */
 function myFoods(){
   const out=D.log.foods.map(f=>({name:f.name,lc:f.name.toLowerCase(),per100:null,
@@ -4278,25 +4316,63 @@ function bcFood(code,b){
 }
 const FOOD_PROC=/\b(sliced|deli|luncheon|frozen|canned|breaded|nuggets|patt(?:y|ies)|fast foods?|restaurant|prepared|imitation|fat-free|low sodium|reduced)\b/g;
 const FOOD_ODD=/\b(human|sheep|goat|buffalo|alaska native|northern plains|buttermilk|producer|dried|dry|powder|dehydrated|leaves|stalks|yolk|glutinous|smoked|omega-3)\b/g;
-function searchFoods(q,all){
-  const words=q.toLowerCase().split(/[\s,]+/).filter(Boolean);if(!words.length)return[];
+/* words, lower case, with plurals folded: eggs -> egg, berries -> berry, potatoes -> potato */
+const stemW=w=>w.length<4?w:w.replace(/ies$/,"y").replace(/(oes|ches|shes|sses|xes)$/,m=>m.slice(0,-2)).replace(/([^su])s$/,"$1");
+const foodWords=t=>String(t||"").toLowerCase().replace(/[’']/g,"").split(/[^a-z0-9%]+/).filter(Boolean).map(stemW);
+function foodTokens(f){
+  if(!f.tk){f.tk=foodWords(f.name+" "+(f.kw||""));f.hd=foodWords(f.name.split(",")[0]);}
+  return f;
+}
+function searchFoods(q,all,recent){
+  const words=foodWords(q);if(!words.length)return[];
   const hits=[];
   all.forEach(f=>{
-    if(!words.every(w=>f.lc.includes(w)))return;
-    const head=f.lc.split(",")[0];
-    let s=f.lc.length/40;
-    if(f.lc.startsWith(words[0]))s-=3;
-    if(head===words[0])s-=1.5;
-    if(words.every(w=>head.includes(w)))s-=1;
-    if(/\braw\b|\bcooked\b|\broasted\b|\bboiled\b/.test(f.lc))s-=.5;
+    foodTokens(f);
+    let s=f.tk.length/6;
+    for(const w of words){
+      if(f.tk.includes(w))continue;
+      if(w.length>=2&&f.tk.some(t=>t.startsWith(w))){s+=.6;continue;}
+      return;
+    }
+    if(f.hd[0]===words[0])s-=3;else if(f.hd[0]&&f.hd[0].startsWith(words[0]))s-=2;
+    if(words.every(w=>f.hd.some(t=>t.startsWith(w))))s-=1.5;
+    if(/\braw\b|\bcooked\b|\broasted\b|\bboiled\b/.test(f.usda?f.usda.toLowerCase():f.lc))s-=.5;
     /* plain whole foods first: processed, branded and unusual variants sink unless you typed the word */
     (f.lc.match(FOOD_PROC)||[]).forEach(m=>{if(!words.some(w=>m.includes(w)))s+=2.5;});
     (f.lc.match(FOOD_ODD)||[]).forEach(m=>{if(!words.some(w=>m.includes(w)))s+=2;});
-    if(f.src==="usda"&&/[A-Z]{3,}/.test(f.name.split(",")[0]))s+=3;
+    const seg=f.name.split(",")[0];
+    if(f.src==="usda"&&/[A-Z]{3,}/.test(seg)&&!words.some(w=>seg.toLowerCase().replace(/[’']/g,"").includes(w)))s+=3;
+    if(f.common)s+=f.ord*.001-6; /* ties keep the list order: Egg, whole before scrambled */
     if(f.src!=="usda")s-=6;
+    if(recent&&recent.has(f.name))s-=4;
     hits.push([s,f]);
   });
-  return hits.sort((a,b)=>a[0]-b[0]).slice(0,40).map(x=>x[1]);
+  /* one row per food: drop the raw USDA row when its everyday name is already listed */
+  const seen=new Set(),out=[];
+  hits.sort((a,b)=>a[0]-b[0]).forEach(([,f])=>{const k=f.usda||f.name;if(f.src==="usda"&&seen.has(k))return;if(f.src==="usda")seen.add(k);out.push(f);});
+  return out.slice(0,40);
+}
+
+/* ---------- meals of the day ---------- */
+const MEALS=[["b","Breakfast"],["l","Lunch"],["d","Dinner"],["s","Snacks"]];
+const MEAL_NAME=Object.fromEntries(MEALS);
+function mealAtHour(h){return h>=4&&h<11?"b":h>=11&&h<15?"l":h>=17&&h<22?"d":"s";}
+const mealNow=()=>mealAtHour(new Date().getHours());
+/* older entries have no section yet: place them by the time they were logged */
+const mealOf=e=>e.meal||(e.at?mealAtHour(new Date(e.at).getHours()):"s");
+function mealSeg(cur){
+  return `<div class="mode-seg" role="group" aria-label="Meal" style="margin-top:12px">${MEALS.map(([k,n])=>
+    `<button type="button" data-meal="${k}" aria-pressed="${k===cur}">${n}</button>`).join("")}</div>`;
+}
+function wireMealSeg(box,set){
+  box.querySelectorAll("[data-meal]").forEach(b=>b.onclick=()=>{set(b.dataset.meal);
+    box.querySelectorAll("[data-meal]").forEach(x=>x.setAttribute("aria-pressed",x===b));});
+}
+const dayWord=(d,from)=>{const n=Math.round((dParse(from)-dParse(d))/864e5);
+  return n===1&&from===todayKey()?"yesterday's":dParse(d).toLocaleDateString([],{weekday:"long"})+"'s";};
+function lastMeal(day,m){
+  for(let i=1;i<=14;i++){const d=addDays(day,-i),items=foodOn(d).filter(x=>mealOf(x)===m);if(items.length)return{d,items};}
+  return null;
 }
 
 /* ---------- the Food panel ---------- */
@@ -4335,7 +4411,7 @@ function renderFood(){
   uBox.innerHTML=usual.length?`<h5 class="fsub">Usual around now</h5><div class="fu-list">${usual.map((u,i)=>
     `<button class="fu" data-u="${i}"><span class="fu-n">${esc(u.name)}</span><span class="fu-q">${esc(u.qty)} · ${Math.round(u.kcal)} kcal</span><b aria-hidden="true">+</b></button>`).join("")}</div>`:"";
   uBox.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{
-    const u=usual[+b.dataset.u];logFood(Object.assign({},u),day);showToast("Logged "+u.name);});
+    const u=usual[+b.dataset.u];logFood(Object.assign({},u,{meal:mealNow()}),day);showToast("Logged "+u.name);});
 
   const mBox=document.getElementById("food-meals");
   const yest=foodOn(addDays(day,-1));
@@ -4344,17 +4420,30 @@ function renderFood(){
     yest.length?`<button class="fm ghost" id="fm-copy"><b>Copy ${day===todayKey()?"yesterday":"the day before"}</b><span>${yest.length} item${yest.length>1?"s":""} · ${Math.round(sumMacros(yest).kcal)} kcal</span></button>`:""}</div>`:"";
   mBox.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>openMeal(+b.dataset.m));
   const cp=document.getElementById("fm-copy");
-  if(cp)cp.onclick=()=>{yest.forEach(x=>logFood(x,day,true));persistLog();renderFood();showToast("Copied "+yest.length+" items");};
+  if(cp)cp.onclick=()=>{yest.forEach(x=>logFood(Object.assign({},x,{meal:mealOf(x)}),day,true));persistLog();renderFood();showToast("Copied "+yest.length+" items");};
 
   const lBox=document.getElementById("food-list");
-  lBox.innerHTML=list.length?`<h5 class="fsub">Logged ${day===todayKey()?"today":niceDay(day).toLowerCase()}</h5>`+
-    list.map(x=>`<button class="fl" data-id="${x.id}"><span class="fl-n">${esc(x.name)}<small>${esc(x.qty||"")}</small></span>
-      <span class="fl-k">${Math.round(x.kcal)}<small>kcal · ${Math.round(x.p)} g protein</small></span></button>`).join("")+
-    `<div class="sheet-foot"><button class="btn sm ghost" id="fl-meal">Save as a meal</button></div>`
-    :`<div class="cal-empty">Nothing logged ${day===todayKey()?"yet today":"on this day"}. Search, scan a barcode or quick add.</div>`;
+  lBox.innerHTML=MEALS.map(([m,mn])=>{
+    const items=list.filter(x=>mealOf(x)===m),t=sumMacros(items);
+    let body;
+    if(items.length)body=items.map(x=>`<button class="fl" data-id="${x.id}"><span class="fl-n">${esc(x.name)}<small>${esc(x.qty||"")}</small></span>
+      <span class="fl-k">${Math.round(x.kcal)}<small>kcal · ${Math.round(x.p)} g protein</small></span></button>`).join("");
+    else{const last=lastMeal(day,m);
+      body=last?`<button class="fm ghost" data-rep="${m}"><b>Repeat ${esc(dayWord(last.d,day))} ${mn.toLowerCase()}</b><span>${last.items.length} item${last.items.length>1?"s":""} · ${Math.round(sumMacros(last.items).kcal)} kcal · ${Math.round(sumMacros(last.items).p)} g protein</span></button>`
+        :`<div class="fmeal-empty">Nothing logged</div>`;}
+    return `<div class="fmeal"><div class="fmeal-h"><b>${mn}</b><span>${items.length?Math.round(t.kcal).toLocaleString()+" kcal · "+Math.round(t.p)+" g protein":""}</span>
+      <button class="fmeal-add" data-add="${m}" aria-label="Add to ${mn.toLowerCase()}">+ Add</button></div>${body}</div>`;
+  }).join("")+(list.length?`<div class="sheet-foot"><button class="btn sm ghost" id="fl-meal">Save as a meal</button></div>`:"");
   lBox.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
     const e=D.log.food.find(x=>x.id===b.dataset.id);if(e)openEntry(e);});
+  lBox.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{openFoodSearch();S.addMeal=b.dataset.add;});
+  lBox.querySelectorAll("[data-rep]").forEach(b=>b.onclick=()=>{
+    const m=b.dataset.rep,last=lastMeal(day,m);if(!last)return;
+    last.items.forEach(x=>logFood(Object.assign({},x,{meal:m}),day,true));persistLog();renderFood();
+    showToast("Logged "+MEAL_NAME[m].toLowerCase()+", "+last.items.length+" item"+(last.items.length>1?"s":""));});
   const sm=document.getElementById("fl-meal");if(sm)sm.onclick=()=>saveMealSheet(list);
+  renderProteinIdeas(day,tot,tg);
+  renderWeek(day,tg);
 }
 /* frequency over the last 30 days, weighted toward the hour you usually eat it */
 function usualFoods(){
@@ -4369,46 +4458,190 @@ function usualFoods(){
   return Object.values(m).sort((a,b)=>b.score-a.score||b.last.localeCompare(a.last)).slice(0,8)
     .map(o=>({name:o.item.name,qty:o.item.qty,kcal:o.item.kcal,p:o.item.p,c:o.item.c,f:o.item.f,src:o.item.src||null}));
 }
+/* ---------- protein left: foods that would close the gap ---------- */
+const PRO_STAPLES=[["Chicken breast, cooked","oz",6],["Greek yogurt, plain nonfat","v0",1],["Egg whites","v1",1],
+  ["Tuna, canned in water","oz",4],["Whey protein powder","v0",1],["Cottage cheese, lowfat","v1",1]];
+let proLoadAsked=false;
+function proteinIdeas(pLeft,kLeft){
+  const from=addDays(todayKey(),-60),m={};
+  D.log.food.forEach(x=>{
+    if(x.date<from||!x.p||x.p<10||x.p*4<x.kcal*.3)return;
+    const k=x.name+"|"+x.qty,o=m[k]=m[k]||{n:0,item:x};o.n++;if((x.at||"")>(o.item.at||""))o.item=x;});
+  const fits=x=>kLeft==null||kLeft<=0||x.kcal<=kLeft+60;
+  let out=Object.values(m).filter(o=>fits(o.item)).sort((a,b)=>b.n-a.n||b.item.p-a.item.p).slice(0,3)
+    .map(o=>({name:o.item.name,qty:o.item.qty,kcal:o.item.kcal,p:o.item.p,c:o.item.c,f:o.item.f,src:o.item.src||null,mine:true}));
+  if(out.length<3){
+    if(!FOODS){if(!proLoadAsked){proLoadAsked=true;loadFoods().then(renderFood).catch(()=>{});}return out;}
+    for(const[nm,u,a]of PRO_STAPLES){
+      if(out.length>=3)break;
+      if(out.some(o=>o.name===nm))continue;
+      const f=FOODS.find(x=>x.name===nm);if(!f)continue;
+      const un=unitsFor(f).find(x=>x.k===u);if(!un)continue;
+      const mc=macrosFor(f,un,a),it={name:nm,qty:qtyText(un,a),kcal:r1(mc.kcal),p:r1(mc.p),c:r1(mc.c),f:r1(mc.f),src:{t:"usda",u,a}};
+      if(fits(it))out.push(it);
+    }
+  }
+  return out;
+}
+function renderProteinIdeas(day,tot,tg){
+  const box=document.getElementById("food-protein");if(!box)return;
+  const pLeft=tg&&tg.p?Math.round(tg.p-tot.p):null;
+  if(day!==todayKey()||pLeft==null||pLeft<15){box.innerHTML="";return;}
+  const kLeft=tg.kcal?Math.round(tg.kcal-tot.kcal):null;
+  const ideas=proteinIdeas(pLeft,kLeft);
+  box.innerHTML=`<div class="fpro"><div class="fpro-h"><b>${pLeft} g protein left</b><span>${kLeft==null?"":kLeft>=0?kLeft.toLocaleString()+" kcal left":(-kLeft).toLocaleString()+" kcal over"}</span></div>
+    ${ideas.length?`<div class="fu-list">${ideas.map((u,i)=>`<button class="fu" data-pi="${i}"><span class="fu-n">${esc(u.name)}</span>
+      <span class="fu-q">${esc(u.qty)} · ${Math.round(u.p)} g · ${Math.round(u.kcal)} kcal</span><b aria-hidden="true">+</b></button>`).join("")}</div>
+      <p class="hidden-note">${ideas.every(u=>u.mine)?"From foods you log often.":ideas.some(u=>u.mine)?"From foods you log often, plus a few lean picks.":"Lean, high-protein picks. Foods you log often show up here over time."}</p>`
+      :`<p class="hidden-note">Nothing you usually eat fits in the calories you have left.</p>`}</div>`;
+  box.querySelectorAll("[data-pi]").forEach(b=>b.onclick=()=>{
+    const u=ideas[+b.dataset.pi];logFood({name:u.name,qty:u.qty,kcal:u.kcal,p:u.p,c:u.c,f:u.f,src:u.src,meal:mealNow()},day);showToast("Logged "+u.name);});
+}
+
+/* ---------- last 7 days: averages and protein streak ---------- */
+function proteinHit(d,tg){const t=sumMacros(foodOn(d));return !!(tg&&tg.p&&t.p>=tg.p*.95);}
+function renderWeek(day,tg){
+  const box=document.getElementById("food-week");if(!box)return;
+  const days=[...Array(7)].map((_,i)=>addDays(day,i-6));
+  const tots=days.map(d=>({d,t:sumMacros(foodOn(d)),n:foodOn(d).length}));
+  const logged=tots.filter(x=>x.n);
+  if(logged.length<2){box.innerHTML="";return;}
+  const avg=k=>Math.round(logged.reduce((a,x)=>a+x.t[k],0)/logged.length);
+  let hits=0,streak=0;
+  if(tg&&tg.p){
+    hits=days.filter(d=>proteinHit(d,tg)).length;
+    let d=day;if(d===todayKey()&&!proteinHit(d,tg))d=addDays(d,-1);
+    for(let i=0;i<730&&proteinHit(d,tg);i++){streak++;d=addDays(d,-1);}
+  }
+  const top=Math.max(tg&&tg.p||0,...tots.map(x=>x.t.p))||1;
+  box.innerHTML=`<h5 class="fsub">Last 7 days</h5><div class="fwk-grid">
+      <div class="fwk-c"><span>Avg calories</span><b>${avg("kcal").toLocaleString()}</b></div>
+      <div class="fwk-c"><span>Avg protein</span><b>${avg("p")} g</b></div>
+      ${tg&&tg.p?`<div class="fwk-c"><span>Protein goal hit</span><b>${hits} of 7 days</b></div>
+      <div class="fwk-c"><span>Protein streak</span><b>${streak} day${streak===1?"":"s"}</b></div>`:""}
+    </div>
+    <div class="fwk-bars" aria-label="Protein per day">${tots.map(x=>`<i class="${tg&&tg.p&&x.t.p>=tg.p*.95?"hit":""}" style="height:${Math.round(x.t.p/top*100)}%" title="${Math.round(x.t.p)} g"></i>`).join("")}
+      ${tg&&tg.p?`<em style="bottom:${Math.round(tg.p/top*100)}%"></em>`:""}</div>
+    <div class="fwk-days">${days.map(d=>`<div>${dParse(d).toLocaleDateString([],{weekday:"narrow"})}</div>`).join("")}</div>
+    <p class="hidden-note">Averages count the days you logged food. ${tg&&tg.p?"A day counts when you reach 95% of your protein target.":"Fill in Targets below to track a protein streak."}</p>`;
+}
+
 function logFood(item,date,quiet){
   const e={id:uid(),date:date||S.foodDate||todayKey(),at:now(),name:item.name||"Quick add",qty:item.qty||"",
-    kcal:r1(item.kcal),p:r1(item.p),c:r1(item.c),f:r1(item.f),src:item.src||null};
+    kcal:r1(item.kcal),p:r1(item.p),c:r1(item.c),f:r1(item.f),src:item.src||null,meal:item.meal||S.addMeal||mealNow()};
   D.log.food.push(e);
   if(!quiet){persistLog();renderFood();}
   return e;
 }
 
 /* ---------- search ---------- */
+/* the food behind a logged entry, if we still have it */
+function foodForEntry(e){
+  const s=e.src||{};
+  if(s.t==="custom")return myFoods().find(f=>f.src==="custom"&&f.id===s.id)||null;
+  if(s.t==="bc"&&s.code&&D.log.bc[s.code])return bcFood(s.code,D.log.bc[s.code]);
+  if(s.t==="usda"&&FOODS)return FOODS.find(f=>f.name===e.name)||null;
+  return null;
+}
+/* the last 15 different things you logged, newest first */
+function recentFoods(){
+  const seen=new Set(),out=[];
+  D.log.food.slice().sort((a,b)=>(b.at||"").localeCompare(a.at||"")).forEach(x=>{
+    if(out.length>=15||seen.has(x.name))return;seen.add(x.name);out.push(x);});
+  return out;
+}
 function openFoodSearch(){
   prepSheet("Add food","Search your foods and the USDA database","",false);
   const box=document.getElementById("sheet-extra");
-  box.innerHTML=`<input class="fs-q" id="fs-q" type="search" placeholder="e.g. chicken breast, oats, banana" autocomplete="off" enterkeyhint="search">
+  box.innerHTML=`<input class="fs-q" id="fs-q" type="search" placeholder="e.g. chicken breast, eggs, fairlife" autocomplete="off" enterkeyhint="search">
     <div id="fs-res" class="fs-res"></div>
-    <div class="sheet-foot"><button class="btn sm ghost" id="fs-new">Create a food</button><button class="btn sm ghost" id="fs-quick">Quick add</button></div>`;
+    <div class="sheet-foot"><button class="btn sm ghost" id="fs-scan">Scan barcode</button><button class="btn sm ghost" id="fs-new">Create a food</button><button class="btn sm ghost" id="fs-quick">Quick add</button></div>`;
   const q=document.getElementById("fs-q"),res=document.getElementById("fs-res");
+  let offFor=null,offHits=null,offMsg="";
+  const recentNames=new Set(recentFoods().map(x=>x.name));
+  const offBlock=v=>{
+    if(offFor===v&&offHits)return `<div class="off-head">Brands online</div>`+(offHits.length?offHits.map((p,i)=>
+      `<button class="opt" data-off="${i}"><div class="on">${esc(p.name)}</div><div class="oc">${esc(offLine(p))}</div></button>`).join("")
+      :`<div class="opt-empty">No brands found for that. Try the brand and product, like "fairlife chocolate".</div>`);
+    if(offFor===v&&offMsg)return `<div class="opt-empty">${esc(offMsg)}</div>`;
+    return `<button class="opt off-btn" id="fs-off"><div class="on">Search brands online</div><div class="oc">Look up "${esc(v)}" in Open Food Facts</div></button>`;
+  };
+  const wireOff=v=>{
+    const ob=document.getElementById("fs-off");if(ob)ob.onclick=()=>runOff(v);
+    res.querySelectorAll("[data-off]").forEach(b=>b.onclick=()=>{
+      const p=offHits[+b.dataset.off];D.log.bc[p.code]=p.food;persistLog();openPortion(bcFood(p.code,p.food));});
+  };
+  const runOff=async v=>{
+    offFor=v;offHits=null;offMsg="Searching…";draw();
+    try{offHits=await searchBrands(v);offMsg="";}
+    catch(e){offHits=null;offMsg=navigator.onLine===false?"No connection right now. Brand search needs signal.":"Open Food Facts didn't answer. Try again in a moment.";}
+    if(q.isConnected&&q.value.trim()===v)draw();
+  };
   const draw=()=>{
     const v=q.value.trim();
-    if(!v){res.innerHTML=D.log.foods.length?`<h5 class="fsub">Your foods</h5>`+D.log.foods.map((f,i)=>
-      `<button class="opt" data-my="${i}"><div class="on">${esc(f.name)}</div><div class="oc">${esc(f.serv||"1 serving")} · ${Math.round(f.kcal)} kcal · ${r1(f.p)} g protein</div></button>`).join(""):
-      `<p class="hidden-note">Plain names work best: "chicken breast roasted", "rice white cooked", "greek yogurt".</p>`;
-      res.querySelectorAll("[data-my]").forEach(b=>b.onclick=()=>openPortion(myFoods()[+b.dataset.my]));
+    if(!v){
+      const rec=recentFoods();
+      res.innerHTML=(rec.length?`<h5 class="fsub">Recent</h5>`+rec.map((x,i)=>
+        `<button class="opt" data-rec="${i}"><div class="on">${esc(x.name)}</div><div class="oc">${esc(x.qty||"")}${x.qty?" · ":""}${Math.round(x.kcal)} kcal · ${r1(x.p)} g protein</div></button>`).join(""):"")+
+        (D.log.foods.length?`<h5 class="fsub">Your foods</h5>`+D.log.foods.map((f,i)=>
+        `<button class="opt" data-my="${i}"><div class="on">${esc(f.name)}</div><div class="oc">${esc(f.serv||"1 serving")} · ${Math.round(f.kcal)} kcal · ${r1(f.p)} g protein</div></button>`).join(""):"")||
+        `<p class="hidden-note">Type a food, like "chicken breast", "eggs" or "rice". For a brand, search and then tap Search brands online.</p>`;
+      res.querySelectorAll("[data-my]").forEach(b=>b.onclick=()=>openPortion(myFoods().find(f=>f.src==="custom"&&f.id===D.log.foods[+b.dataset.my].id)));
+      res.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>{
+        const x=rec[+b.dataset.rec];
+        const open=()=>{const f=foodForEntry(x);
+          if(f)openPortion(f,null,x.src);
+          else{logFood({name:x.name,qty:x.qty,kcal:x.kcal,p:x.p,c:x.c,f:x.f,src:x.src});closeSheet();showToast("Logged "+x.name);}};
+        if(x.src&&x.src.t==="usda"&&!FOODS)loadFoods().then(open).catch(open);else open();});
       return;}
     const go=all=>{
-      const hits=searchFoods(v,myFoods().concat(all||[]));
-      res.innerHTML=hits.length?hits.map((f,i)=>{
+      const hits=searchFoods(v,myFoods().concat(all||[]),recentNames);
+      res.innerHTML=(hits.length?hits.map((f,i)=>{
         const base=f.per100?`${Math.round(f.per100.kcal)} kcal · ${r1(f.per100.p)} g protein per 100 g`:
           `${esc(f.serv.label)} · ${Math.round(f.serv.kcal)} kcal`;
         return `<button class="opt" data-h="${i}"><div class="on">${esc(f.name)}${f.src!=="usda"?'<span class="badge other">Yours</span>':""}</div><div class="oc">${base}</div></button>`;}).join("")
-        :`<div class="opt-empty">No match. Try fewer words, or create the food.</div>`;
+        :(all?`<div class="opt-empty">No match here. Try fewer words, search brands online, or create the food.</div>`:""))+offBlock(v);
       res.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>openPortion(hits[+b.dataset.h]));
+      wireOff(v);
     };
     if(FOODS)go(FOODS);
     else{go(null);loadFoods().then(a=>{if(q.value.trim()===v)go(a);}).catch(()=>{});}
   };
   let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(draw,120);};
+  q.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const v=q.value.trim();if(v.length>=2)runOff(v);q.blur();}};
+  document.getElementById("fs-scan").onclick=()=>{const m=S.addMeal;openScan();S.addMeal=m;};
   document.getElementById("fs-new").onclick=()=>openCustomFood(null,q.value.trim());
-  document.getElementById("fs-quick").onclick=openQuickAdd;
+  document.getElementById("fs-quick").onclick=()=>openQuickAdd(null);
   draw();loadFoods().catch(()=>{});
   openS();setTimeout(()=>{if(q.isConnected)q.focus();},250);
+}
+
+/* ---------- brand search: Open Food Facts, the same source as barcodes ---------- */
+function offLine(p){
+  const f=p.food;
+  if(f.per100&&f.serv_g){const k=f.serv_g/100;return `${f.serv_label||"1 serving"} · ${Math.round(f.per100.kcal*k)} kcal · ${r1(f.per100.p*k)} g protein`;}
+  if(f.per100)return `${Math.round(f.per100.kcal)} kcal · ${r1(f.per100.p)} g protein per 100 g`;
+  return `${f.serv.label} · ${Math.round(f.serv.kcal)} kcal · ${r1(f.serv.p)} g protein`;
+}
+async function searchBrands(v){
+  const ask=async us=>{
+    const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
+    const url="https://world.openfoodfacts.org/cgi/search.pl?search_terms="+encodeURIComponent(v)+
+      "&search_simple=1&action=process&json=1&page_size=30&sort_by=unique_scans_n"+
+      "&fields=code,product_name,brands,nutriments,serving_size,serving_quantity"+
+      (us?"&tagtype_0=countries&tag_contains_0=contains&tag_0=united-states":"");
+    try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error(r.status);return await r.json();}
+    finally{clearTimeout(t);}
+  };
+  let data=await ask(true);
+  if(!data||!data.products||!data.products.length)data=await ask(false);
+  const seen=new Set();
+  return (data&&data.products||[]).map(p=>{
+    if(!p||!p.code||!p.product_name)return null;
+    const food=offFood(p);if(!food)return null;
+    const key=food.name.toLowerCase();if(seen.has(key))return null;seen.add(key);
+    return{code:String(p.code),name:food.name,food};
+  }).filter(Boolean).slice(0,20);
 }
 
 /* ---------- amount picker ---------- */
@@ -4431,14 +4664,16 @@ function qtyText(un,amt){
   const lbl=un.label.replace(/\s*\([\d.]+ g\)$/,"");
   return a===1?lbl:a+" × "+lbl;
 }
-function openPortion(food,entry){
+function openPortion(food,entry,preset){
   const units=unitsFor(food);if(!units.length)return;
-  let un=units[0],amt=1;
-  if(entry&&entry.src&&entry.src.u){un=units.find(u=>u.k===entry.src.u)||un;amt=entry.src.a||1;}
+  let un=units[0],amt=1,meal=entry?mealOf(entry):(S.addMeal||mealNow());
+  const pre=entry&&entry.src||preset;
+  if(pre&&pre.u&&units.some(u=>u.k===pre.u)){un=units.find(u=>u.k===pre.u);amt=pre.a||1;}
+  else if(!pre&&food.def&&units.some(u=>u.k===food.def[0])){un=units.find(u=>u.k===food.def[0]);amt=food.def[1];}
   else if(!food.serv&&!food.servings.length){un=units.find(u=>u.k==="g");amt=100;}
   prepSheet(entry?"Edit "+food.name:food.name,food.src==="usda"?"USDA food data":food.src==="bc"?"Scanned product, check the numbers against the label":"Your food","",false);
   const box=document.getElementById("sheet-extra");
-  box.innerHTML=`<div class="fp-grid">
+  box.innerHTML=`${mealSeg(meal)}<div class="fp-grid">
       <div class="field"><label for="fp-a">Amount</label><input id="fp-a" type="number" inputmode="decimal" step="any" value="${amt}"></div>
       <div class="field"><label for="fp-u">Unit</label><select id="fp-u">${units.map(u=>`<option value="${u.k}"${u===un?" selected":""}>${esc(u.label)}</option>`).join("")}</select></div>
     </div>
@@ -4448,6 +4683,7 @@ function openPortion(food,entry){
     <p class="hidden-note">The numbers follow the amount. Change them if the label says otherwise.</p>
     <div class="sheet-foot"><button class="btn sm" id="fp-go">${entry?"Save":"Log it"}</button>${entry?'<button class="btn sm ghost danger-t" id="fp-del">Delete</button>':""}</div>`;
   const $=id=>document.getElementById(id);
+  wireMealSeg(box,v=>meal=v);
   const fill=()=>{const m=macrosFor(food,un,amt);["kcal","p","c","f"].forEach(k=>$("fp-"+k).value=k==="kcal"?Math.round(m[k]):r1(m[k]));};
   if(entry)["kcal","p","c","f"].forEach(k=>$("fp-"+k).value=entry[k]);else fill();
   $("fp-a").oninput=()=>{amt=Math.max(0,parseFloat($("fp-a").value)||0);fill();};
@@ -4456,8 +4692,8 @@ function openPortion(food,entry){
     fill();};
   $("fp-go").onclick=()=>{
     const it={name:food.name,qty:qtyText(un,amt),kcal:+$("fp-kcal").value||0,p:+$("fp-p").value||0,c:+$("fp-c").value||0,f:+$("fp-f").value||0,
-      src:{t:food.src,u:un.k,a:amt,code:food.code||null,id:food.id||null}};
-    if(entry){Object.assign(entry,{qty:it.qty,kcal:r1(it.kcal),p:r1(it.p),c:r1(it.c),f:r1(it.f),src:it.src});persistLog();renderFood();}
+      src:{t:food.src,u:un.k,a:amt,code:food.code||null,id:food.id||null},meal};
+    if(entry){Object.assign(entry,{qty:it.qty,kcal:r1(it.kcal),p:r1(it.p),c:r1(it.c),f:r1(it.f),src:it.src,meal});persistLog();renderFood();}
     else{logFood(it);showToast("Logged "+food.name);}
     closeSheet();
   };
@@ -4467,10 +4703,7 @@ function openPortion(food,entry){
 function deleteEntry(e){D.log.food=D.log.food.filter(x=>x.id!==e.id);persistLog();renderFood();closeSheet();showToast("Deleted "+e.name);}
 /* reopen a logged entry with its food when we still have it, otherwise as plain numbers */
 function openEntry(e){
-  const s=e.src||{};let food=null;
-  if(s.t==="custom")food=myFoods().find(f=>f.src==="custom"&&f.id===s.id);
-  else if(s.t==="bc"&&s.code&&D.log.bc[s.code])food=bcFood(s.code,D.log.bc[s.code]);
-  else if(s.t==="usda"&&FOODS)food=FOODS.find(f=>f.name===e.name);
+  const s=e.src||{},food=foodForEntry(e);
   if(s.t==="usda"&&!FOODS){loadFoods().then(()=>openEntry(e)).catch(()=>openQuickAdd(e));return;}
   if(food)openPortion(food,e);else openQuickAdd(e);
 }
@@ -4485,14 +4718,16 @@ const readNums=()=>({kcal:+document.getElementById("qa-kcal").value||0,p:+docume
 function openQuickAdd(entry){
   prepSheet(entry?"Edit "+entry.name:"Quick add","Just the numbers, when you know them","",false);
   const box=document.getElementById("sheet-extra");
-  box.innerHTML=`<div class="field"><label for="qa-n">Name (optional)</label><input id="qa-n" type="text" value="${esc(entry?entry.name:"")}" placeholder="e.g. Lunch out"></div>
+  let meal=entry?mealOf(entry):(S.addMeal||mealNow());
+  box.innerHTML=`${mealSeg(meal)}<div class="field"><label for="qa-n">Name (optional)</label><input id="qa-n" type="text" value="${esc(entry?entry.name:"")}" placeholder="e.g. Lunch out"></div>
     ${numFields(entry)}
     <div class="sheet-foot"><button class="btn sm" id="qa-go">${entry?"Save":"Log it"}</button>${entry?'<button class="btn sm ghost danger-t" id="qa-del">Delete</button>':""}</div>`;
+  wireMealSeg(box,v=>meal=v);
   document.getElementById("qa-go").onclick=()=>{
     const n=readNums();if(!n.kcal&&!n.p){showToast("Enter calories or protein","warn");return;}
     const name=document.getElementById("qa-n").value.trim()||"Quick add";
-    if(entry){Object.assign(entry,{name,kcal:r1(n.kcal),p:r1(n.p),c:r1(n.c),f:r1(n.f)});persistLog();renderFood();}
-    else logFood(Object.assign({name,qty:"",src:{t:"quick"}},n));
+    if(entry){Object.assign(entry,{name,kcal:r1(n.kcal),p:r1(n.p),c:r1(n.c),f:r1(n.f),meal});persistLog();renderFood();}
+    else logFood(Object.assign({name,qty:"",src:{t:"quick"},meal},n));
     closeSheet();};
   if(entry)document.getElementById("qa-del").onclick=()=>deleteEntry(entry);
   openS();focusSoon("qa-kcal");
@@ -4536,9 +4771,11 @@ function openMeal(i){
   const m=D.log.meals[i];if(!m)return;
   prepSheet(m.name,`${Math.round(sumMacros(m.items).kcal)} kcal · ${Math.round(sumMacros(m.items).p)} g protein`,"",false);
   const box=document.getElementById("sheet-extra");
-  box.innerHTML=m.items.map(x=>`<div class="sum-row"><span class="nm">${esc(x.name)} <small>${esc(x.qty||"")}</small></span><span class="fig">${Math.round(x.kcal)} kcal</span></div>`).join("")+
+  let meal=S.addMeal||mealNow();
+  box.innerHTML=mealSeg(meal)+m.items.map(x=>`<div class="sum-row"><span class="nm">${esc(x.name)} <small>${esc(x.qty||"")}</small></span><span class="fig">${Math.round(x.kcal)} kcal</span></div>`).join("")+
     `<div class="sheet-foot"><button class="btn sm" id="ml-log">Log this meal</button><button class="btn sm ghost danger-t" id="ml-del">Delete meal</button></div>`;
-  document.getElementById("ml-log").onclick=()=>{m.items.forEach(x=>logFood(x,S.foodDate,true));persistLog();renderFood();closeSheet();showToast("Logged "+m.name);};
+  wireMealSeg(box,v=>meal=v);
+  document.getElementById("ml-log").onclick=()=>{m.items.forEach(x=>logFood(Object.assign({},x,{meal}),S.foodDate,true));persistLog();renderFood();closeSheet();showToast("Logged "+m.name);};
   document.getElementById("ml-del").onclick=()=>{D.log.meals.splice(i,1);persistLog();renderFood();closeSheet();};
   openS();
 }
@@ -5629,9 +5866,9 @@ document.getElementById("note").oninput=()=>{ensureSessionStarted();scheduleAuto
 document.getElementById("add-exercise").onclick=openAddExercise;
 document.getElementById("add-cardio").onclick=()=>openCardio(null);
 document.getElementById("pg-cardio").onclick=()=>openCardio(null,todayKey());
-document.getElementById("food-search").onclick=openFoodSearch;
-document.getElementById("food-scan").onclick=openScan;
-document.getElementById("food-quick").onclick=()=>openQuickAdd(null);
+document.getElementById("food-search").onclick=()=>{S.addMeal=null;openFoodSearch();};
+document.getElementById("food-scan").onclick=()=>{S.addMeal=null;openScan();};
+document.getElementById("food-quick").onclick=()=>{S.addMeal=null;openQuickAdd(null);};
 document.getElementById("food-prev").onclick=()=>{S.foodDate=addDays(S.foodDate||todayKey(),-1);renderFood();};
 document.getElementById("food-next").onclick=()=>{const n=addDays(S.foodDate||todayKey(),1);if(n<=todayKey()){S.foodDate=n;renderFood();}};
 document.getElementById("st-date").value=todayKey();
