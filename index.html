@@ -942,7 +942,8 @@ body.timing{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .week-head .wh-t span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .week-head .wh-t b{font-size:17px;font-weight:600}
 .week-head p{font-size:14px;color:var(--muted);margin-top:8px;line-height:1.5}
-.week-head>.btn{margin-top:10px}
+.week-head>.btn{margin-top:10px;margin-right:6px}
+#wk-fill2,#wk-plan2{margin:0 6px 10px 0}
 .wk-list{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}
 .wk-row{display:flex;align-items:center;gap:8px}
 .wk-day{width:34px;font-weight:600;font-size:14px}
@@ -2360,6 +2361,35 @@ function fillWeek(){
   if(done.length)saveWeek();
   return done;
 }
+/* Francis's bring-up plan: shoulders, arms and legs first, chest and back kept growing.
+   Monday to Friday, weekend off. Upper and legs alternate so nothing trains two days running. */
+const BRINGUP_WEEK={
+ mon:{name:"Chest, Biceps & Side Delts",ex:[["cable-lateral",4,"12–15",1,"60 s"],["incline-db",3,"6–8",2,"2.5 min"],["ez-curl",3,"8–10",1,"90 s"],
+   ["machine-press",3,"8–10",2,"2 min"],["inc-db-curl",3,"10–12",1,"90 s"],["cable-rope-hammer",2,"12–15",0,"60 s"]]},
+ tue:{name:"Legs, Quad Focus",ex:[["hack-squat",4,"6–8",2,"3 min"],["leg-press",3,"10–12",2,"2 min"],["bulgarian",3,"8–10",2,"2 min"],
+   ["leg-ext",3,"12–15",1,"90 s"],["seated-curl",3,"10–12",1,"90 s"],["standing-calf",4,"8–12",1,"60 s"]]},
+ wed:{name:"Back, Triceps & Rear Delts",ex:[["oh-cable",3,"10–12",1,"90 s"],["lat-pulldown",3,"6–8",2,"2.5 min"],["rope-pushdown",3,"10–12",1,"90 s"],
+   ["tbar-row",3,"8–10",2,"2 min"],["rev-pec-deck",3,"12–15",1,"60 s"],["seated-cable",2,"10–12",1,"90 s"]]},
+ thu:{name:"Legs, Hamstring & Glute Focus",ex:[["rdl",3,"6–8",2,"3 min"],["lying-curl",3,"10–12",1,"90 s"],["pendulum",3,"8–10",2,"2 min"],
+   ["hip-thrust",3,"8–12",2,"2 min"],["leg-ext",2,"15–20",0,"60 s"],["seated-calf",4,"12–15",1,"60 s"]]},
+ fri:{name:"Shoulders & Arms",ex:[["db-sp",3,"6–8",2,"2.5 min"],["machine-lateral",4,"12–15",1,"60 s"],["preacher",3,"8–12",1,"90 s"],
+   ["db-oh-ext",3,"10–12",1,"90 s"],["db-lateral",3,"15–20",0,"60 s"],["spider",2,"12–15",0,"60 s"],["pushdown",2,"12–15",0,"60 s"]]},
+ sat:{rest:true},sun:{rest:true}};
+function loadBringup(){
+  const w=weekData();
+  WEEK_KEYS.forEach(k=>{const b=BRINGUP_WEEK[k];
+    w.days[k]=b.rest?{name:"",rest:true,ex:[]}:{name:b.name,rest:false,
+      ex:b.ex.map(([key,s_,r,rir,rest])=>({key,s:s_,r,rir,rest}))};
+    clearWeekOverrides(k);delete w.pend[k];});
+  saveWeek();
+}
+function askBringup(after){
+  const any=WEEK_KEYS.some(k=>weekData().days[k].ex.length);
+  const go=()=>{loadBringup();loadSession();render();if(after)after();
+    setStatus("Loaded your plan: Monday to Friday, weekend off");};
+  if(!any){go();return;}
+  confirmSheet("Load your bring-up plan?","It replaces every day of My week. Your logged workouts stay in your history.","Load plan",go,false);
+}
 function paintWeekHead(){
   const box=document.getElementById("week-head");if(!box)return;
   if(!isWeek()){box.innerHTML="";box.className="";return;}
@@ -2372,8 +2402,10 @@ function paintWeekHead(){
   box.innerHTML=`<div class="wh-top"><div class="wh-t"><span>${esc(day)}${dk===weekdayOf(todayKey())?" · today":""}</span>
     <b>${esc(d.rest?"Rest":(nm||"Not set yet"))}</b></div>
     <button class="btn sm ghost" id="wk-edit">Edit my week</button></div>${body}
+    ${!WEEK_KEYS.some(k=>w.days[k].ex.length)?`<button class="btn sm" id="wk-plan">Load my bring-up plan</button>`:""}
     ${fill.length?`<button class="btn sm" id="wk-fill">Fill ${fill.length>1?fill.length+" days":fill.map(k=>WEEK_NAMES[k]).join("")} from the last 7 days</button>`:""}`;
   box.querySelector("#wk-edit").onclick=openWeekSheet;
+  const pl=box.querySelector("#wk-plan");if(pl)pl.onclick=()=>askBringup();
   const f=box.querySelector("#wk-fill");
   if(f)f.onclick=()=>{const done=fillWeek();loadSession();render();
     setStatus(done.length?"Filled "+done.join(", ")+" from your last 7 days":"Nothing new to fill");};
@@ -2392,6 +2424,7 @@ function openWeekSheet(){
       ${d.ex.length?`<button type="button" class="wk-clear" aria-label="Clear ${WEEK_NAMES[k]}'s exercises">Clear</button>`:""}
     </div>`;}).join("")}</div>
     ${fill.length?`<button class="btn sm ghost" id="wk-fill2">Fill ${fill.map(k=>WEEK_SHORT[k]).join(", ")} from the last 7 days</button>`:""}
+    <button class="btn sm ghost" id="wk-plan2">Load my bring-up plan</button>
     <div class="sheet-foot"><button class="btn sm" id="wk-done">Done</button></div>`;
   box.querySelectorAll(".wk-row").forEach(row=>{
     const k=row.dataset.wk,d=w.days[k];
@@ -2407,6 +2440,7 @@ function openWeekSheet(){
   const f2=box.querySelector("#wk-fill2");
   if(f2)f2.onclick=()=>{const done=fillWeek();loadSession();render();openWeekSheet();
     setStatus(done.length?"Filled "+done.join(", ")+" from your last 7 days":"Nothing new to fill");};
+  box.querySelector("#wk-plan2").onclick=()=>askBringup(openWeekSheet);
   box.querySelector("#wk-done").onclick=()=>{closeSheet();loadSession();render();};
   openS();
 }
@@ -4054,7 +4088,7 @@ function requestNotifyPermission(){
    Only works from the home-screen app (iOS 16.4+) with notifications allowed.
    While Rakk is on screen near the end, the push is cancelled so the beep
    alone marks it; leaving the app schedules it again. */
-const RAKK_BUILD=19;
+const RAKK_BUILD=20;
 const PUSH_URL="https://hmbqsfjmelpdzyiwmful.supabase.co/functions/v1/rest-alert";
 const RP={reg:null,key:null,sub:null,set:false};
 function b64uBytes(str){const b=atob(str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4));
