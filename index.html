@@ -1006,6 +1006,19 @@ code{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--bone)}
 .fu-n,.fl-n{flex:1;min-width:0;font-size:15px}
 .fu-n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cs-note{margin-top:12px;font-size:14px}
+.ms-tab{margin-top:12px;border-top:1px solid var(--line)}
+.ms-r{display:grid;grid-template-columns:1.3fr .9fr .8fr .8fr;gap:8px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ms-r>span:first-child{color:var(--bone)}
+.ms-r b{font-family:"IBM Plex Mono",monospace;font-weight:500;color:var(--bone);text-align:right}
+.ms-h{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.ms-h span{text-align:right}.ms-h span:first-child{text-align:left}
+.ms-c{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted);text-align:right}
+.ms-3 .ms-r{grid-template-columns:1.4fr 1fr 1fr}
+.ms-c.good{color:var(--ok)}.ms-c.bad{color:var(--beat)}
+.ms-note{font-size:12px;color:var(--dim);margin-top:8px}
+.ms-due{font-size:14px;color:var(--muted);margin-top:8px}.ms-due.on{color:var(--beat)}
+.ms-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ms-hint{display:block;font-size:11px;color:var(--dim);margin-top:4px;line-height:1.35}
 .cs-note b{color:var(--bone);font-family:"IBM Plex Mono",monospace;font-weight:500}
 .fu-q{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);white-space:nowrap}
 .fu b{font-size:20px;font-weight:400;color:var(--beat);width:20px;text-align:center}
@@ -1289,6 +1302,14 @@ var RakkSplash=(function(){
     </div>
     <div class="chart-box" id="bw-chart"></div>
     <div class="readout" id="bw-stats"></div>
+
+    <h3 style="font-size:24px;margin-top:34px">Measurements</h3>
+    <p class="lede">Measure once a month, same time of day, relaxed, tape snug but not tight. Waist against arms and legs is the simple tell for muscle versus fat.</p>
+    <div id="ms-due"></div>
+    <div id="ms-table"></div>
+    <p class="lede cs-note" id="ms-read"></p>
+    <div class="sheet-foot"><button class="btn sm ghost" id="pg-meas">Monthly check-in</button></div>
+    <div id="ms-hist"></div>
 
     <h3 style="font-size:24px;margin-top:34px">Cardio</h3>
     <p class="lede">Minutes per week. Easy cardio, where you could still hold a conversation, builds the base that helps you recover between sets.</p>
@@ -3964,6 +3985,113 @@ function deloadReasons(){
   if(weeks.size>=8)out.push(`You've trained ${weeks.size} weeks since your last deload.`);
   return out;
 }
+/* ==========================================================
+   BODY MEASUREMENTS
+   A monthly tape check. Stored in cm in D.meta.body, shown in
+   inches when the app is in lb. Waist against arms and legs is
+   the simple tell for muscle versus fat.
+   ========================================================== */
+const MS_FIELDS=[
+ ["waist","Waist","At the belly button, relaxed, after breathing out"],
+ ["hips","Hips","Widest point around the glutes"],
+ ["chest","Chest","Across the nipples, arms down, relaxed"],
+ ["shoulders","Shoulders","Widest point around both shoulders"],
+ ["arm","Arms","Flexed, around the peak of the biceps"],
+ ["forearm","Forearms","Widest point, fist clenched"],
+ ["thigh","Thighs","Widest point, just under the glutes"],
+ ["calf","Calves","Widest point, standing"]];
+const MS_LIMBS=["arm","thigh","calf","chest","shoulders","forearm"];
+const msUnit=()=>unit()==="kg"?"cm":"in";
+const msShow=cm=>msUnit()==="in"?cm/2.54:cm;
+const msFmt=cm=>(Math.round(msShow(cm)*10)/10).toFixed(1);
+function msList(){D.meta.body=D.meta.body||[];return D.meta.body.filter(x=>!x.deleted).sort((a,b)=>a.date<b.date?-1:1);}
+const msLast=()=>{const L=msList();return L[L.length-1]||null;};
+/* the check-in about a month before this one (at least 3 weeks back, else the one before) */
+function msPrev(cur){
+ const L=msList().filter(x=>x.date<cur.date);if(!L.length)return null;
+ const cut=addDays(cur.date,-21);const old=L.filter(x=>x.date<=cut);
+ return old.length?old[old.length-1]:L[L.length-1];
+}
+const msDays=(a,b)=>Math.round((dParse(b)-dParse(a))/864e5);
+function msRead(cur,prev){
+ if(!prev)return"Your starting point is saved. Measure again in about a month and Rakk will compare.";
+ const d=k=>cur.v[k]!=null&&prev.v[k]!=null?cur.v[k]-prev.v[k]:null;
+ const dw=d("waist"),lim=MS_LIMBS.map(d).filter(x=>x!==null);
+ if(dw===null||!lim.length)return"Log your waist plus your arms or legs each time so Rakk can tell muscle from fat.";
+ const dl=lim.reduce((a,x)=>a+x,0)/lim.length;
+ const wUp=dw>0.5,wDown=dw<-0.5,lUp=dl>=0.4,lDown=dl<=-0.4;
+ if(lUp&&!wUp)return"Your arms and legs grew while your waist held steady. That points to muscle.";
+ if(lUp&&wUp)return"Your arms, legs and waist all grew. That's usually muscle plus some fat, normal when eating in a surplus. If the waist keeps outpacing your limbs, ease the surplus a little.";
+ if(wUp)return"Your waist grew while your arms and legs held steady. That points to fat more than muscle.";
+ if(wDown&&!lDown)return"Your waist came down while your arms and legs held. That points to losing fat and keeping muscle.";
+ if(wDown&&lDown)return"Everything came down a little, which is normal on a cut. Keep protein high and keep lifting heavy to hold on to muscle.";
+ return"Only small changes since last time. Another month or two of check-ins will show the trend.";
+}
+function drawMeasure(){
+ const host=document.getElementById("ms-table");if(!host)return;
+ const cur=msLast(),u=msUnit(),L=msList();
+ const due=document.getElementById("ms-due");
+ if(!cur){
+  due.innerHTML=`<p class="lede cs-note">No measurements yet. Take your first set today so you have a starting point to compare against.</p>`;
+  host.innerHTML="";document.getElementById("ms-read").textContent="";document.getElementById("ms-hist").innerHTML="";return;
+ }
+ const ago=msDays(cur.date,todayKey());
+ due.innerHTML=ago>=28?`<p class="ms-due on">It's been ${ago} days since your last check-in. Time to measure.</p>`
+  :`<p class="ms-due">Last check-in ${esc(shortDate(cur.date))}. Next one around ${esc(shortDate(addDays(cur.date,30)))}.</p>`;
+ const prev=msPrev(cur),first=L[0]!==cur&&L[0]!==prev?L[0]:null;
+ const chg=(k,ref)=>{if(!ref||cur.v[k]==null||ref.v[k]==null)return`<span class="ms-c">—</span>`;
+  const cm=cur.v[k]-ref.v[k],r=Math.round(msShow(cm)*10)/10;
+  if(r===0)return`<span class="ms-c">0.0</span>`;
+  const good=k==="waist"||k==="hips"?cm<0:cm>0,tone=Math.abs(cm)>=0.5?(good?" good":" bad"):"";
+  return`<span class="ms-c${tone}">${r>0?"+":""}${r.toFixed(1)}</span>`;};
+ const rows=MS_FIELDS.filter(([k])=>L.some(x=>x.v[k]!=null));
+ host.innerHTML=`<div class="ms-tab${first?"":" ms-3"}" role="table" aria-label="Body measurements in ${u}">
+  <div class="ms-r ms-h" role="row"><span role="columnheader"></span><span role="columnheader">Now</span><span role="columnheader">Change</span>${first?'<span role="columnheader">Start</span>':""}</div>
+  ${rows.map(([k,n])=>`<div class="ms-r" role="row"><span role="rowheader">${n}</span><b>${cur.v[k]!=null?msFmt(cur.v[k]):"—"}</b>${chg(k,prev)}${first?chg(k,first):""}</div>`).join("")}
+  </div><p class="ms-note">All in ${u==="in"?"inches":"centimeters"}.${prev?` Change is against ${esc(shortDate(prev.date))}${first?`, start is ${esc(shortDate(first.date))}`:""}.`:""}</p>`;
+ document.getElementById("ms-read").textContent=msRead(cur,prev);
+ document.getElementById("ms-hist").innerHTML=L.length?`<div class="ms-chips">${L.slice().reverse().map(x=>`<button class="mini" data-ms="${x.id}">${esc(shortDate(x.date))}</button>`).join("")}</div>`:"";
+ document.getElementById("ms-hist").querySelectorAll("[data-ms]").forEach(b=>b.onclick=()=>openMeasure(msList().find(x=>x.id===b.dataset.ms)));
+}
+function openMeasure(rec){
+ const date=rec?rec.date:todayKey(),u=msUnit();
+ const last=rec?msPrev(rec)||null:msLast();
+ prepSheet(rec?"Edit check-in":"Monthly check-in",rec?niceDay(date):"Tape snug, not tight. Same side and same spot every time.","",false);
+ const box=document.getElementById("sheet-extra");
+ box.innerHTML=`<div class="field"><label for="ms-d">Date</label><input type="date" id="ms-d" value="${date}"></div>
+  <div class="fp-grid">${MS_FIELDS.map(([k,n,h])=>`<div class="field"><label for="ms-${k}">${n} (${u})</label>
+   <input id="ms-${k}" type="number" inputmode="decimal" step="0.1" value="${rec&&rec.v[k]!=null?msFmt(rec.v[k]):""}" placeholder="${last&&last.v[k]!=null?"last "+msFmt(last.v[k]):""}">
+   <small class="ms-hint">${h}</small></div>`).join("")}</div>
+  <div class="sheet-foot"><button class="btn sm" id="ms-go">${rec?"Save":"Save check-in"}</button>
+   ${rec?'<button class="btn sm ghost danger-t" id="ms-del">Delete</button>':""}</div>`;
+ const $=id=>document.getElementById(id);
+ $("ms-go").onclick=()=>{
+  const d=$("ms-d").value||todayKey(),v={};
+  MS_FIELDS.forEach(([k])=>{const x=parseFloat($("ms-"+k).value);
+   if(!isNaN(x)&&x>0){const cm=u==="in"?x*2.54:x;if(cm>=10&&cm<=250)v[k]=Math.round(cm*10)/10;}});
+  if(!Object.keys(v).length){showToast("Enter at least one measurement","warn");return;}
+  D.meta.body=D.meta.body||[];
+  if(rec)D.meta.body=D.meta.body.filter(x=>x.id!==rec.id);
+  const same=D.meta.body.find(x=>!x.deleted&&x.date===d);
+  if(same){Object.assign(same.v,v);same.updated_at=now();}else D.meta.body.push({id:uid(),date:d,v,updated_at:now()});
+  D.meta.updated_at=now();persistConfig();closeSheet();drawMeasure();paintCoach();
+  setStatus("Measurements saved for "+shortDate(d));
+ };
+ if(rec)$("ms-del").onclick=()=>{D.meta.body=(D.meta.body||[]).filter(x=>x.id!==rec.id);D.meta.updated_at=now();persistConfig();closeSheet();drawMeasure();paintCoach();};
+ openS();
+}
+/* a gentle nudge on the Train screen once a month has passed */
+function measureCoach(box){
+ if(D.meta.ms_snooze&&D.meta.ms_snooze>todayKey())return false;
+ const cur=msLast(),ago=cur?msDays(cur.date,todayKey()):null;if(cur&&ago<28)return false;
+ box.className="coach";
+ box.innerHTML=`<b>${cur?"Monthly measurements":"Take your starting measurements"}</b><p>${cur?`It's been ${ago} days since your last check-in. Measure now to see whether you're adding muscle or fat.`:"Waist, arms, legs and a few more. Measure once a month and Rakk shows whether you're adding muscle or fat."}</p>
+  <div class="install-act"><button class="btn sm" id="ms-c-go">Measure now</button><button class="btn sm ghost" id="ms-c-snooze">Not now</button></div>`;
+ box.querySelector("#ms-c-go").onclick=()=>openMeasure(null);
+ box.querySelector("#ms-c-snooze").onclick=()=>{D.meta.ms_snooze=addDays(todayKey(),7);D.meta.updated_at=now();persistConfig();paintCoach();};
+ return true;
+}
+
 function paintCoach(){
   const box=document.getElementById("coach");if(!box)return;
   box.innerHTML="";box.className="";
@@ -3975,8 +4103,8 @@ function paintCoach(){
     box.querySelector("#dl-end").onclick=endDeload;return;
   }
   if(S.date!==todayKey())return;
-  if(D.meta.deload_snooze&&D.meta.deload_snooze>todayKey())return;
-  const why=deloadReasons();if(!why.length)return;
+  if(D.meta.deload_snooze&&D.meta.deload_snooze>todayKey()){measureCoach(box);return;}
+  const why=deloadReasons();if(!why.length){measureCoach(box);return;}
   box.className="coach";
   box.innerHTML=`<b>Time for a deload week?</b><p>${why.map(esc).join(" ")} A lighter week usually brings the progress back.</p>
     <div class="install-act"><button class="btn sm" id="dl-start">Start deload week</button><button class="btn sm ghost" id="dl-snooze">Not now</button></div>`;
@@ -4399,7 +4527,7 @@ function requestNotifyPermission(){
    Only works from the home-screen app (iOS 16.4+) with notifications allowed.
    While Rakk is on screen near the end, the push is cancelled so the beep
    alone marks it; leaving the app schedules it again. */
-const RAKK_BUILD=21;
+const RAKK_BUILD=22;
 const PUSH_URL="https://hmbqsfjmelpdzyiwmful.supabase.co/functions/v1/rest-alert";
 const RP={reg:null,key:null,sub:null,set:false};
 function b64uBytes(str){const b=atob(str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4));
@@ -5649,7 +5777,7 @@ function setView(name){
     b.setAttribute("aria-current",b.dataset.view===name?"true":"false"));
   if(window.RakkFX)RakkFX.view(name,document.getElementById("view-"+name));
   if(name==="calendar")renderCalendar();
-  if(name==="progress"){drawYear();drawLift();drawBW();drawCardio();}
+  if(name==="progress"){drawYear();drawLift();drawBW();drawMeasure();drawCardio();}
   if(name==="fuel")renderFood();
   window.scrollTo({top:0,behavior:"instant"});
 }
@@ -6477,6 +6605,7 @@ document.getElementById("note").oninput=()=>{ensureSessionStarted();scheduleAuto
 document.getElementById("add-exercise").onclick=openAddExercise;
 document.getElementById("add-cardio").onclick=()=>openCardio(null);
 document.getElementById("pg-cardio").onclick=()=>openCardio(null,todayKey());
+document.getElementById("pg-meas").onclick=()=>openMeasure(null);
 document.getElementById("food-search").onclick=()=>{S.addMeal=null;openFoodSearch();};
 document.getElementById("food-prev").onclick=()=>{S.foodDate=addDays(S.foodDate||todayKey(),-1);renderFood();};
 document.getElementById("food-next").onclick=()=>{const n=addDays(S.foodDate||todayKey(),1);if(n<=todayKey()){S.foodDate=n;renderFood();}};
