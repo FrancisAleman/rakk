@@ -3817,7 +3817,7 @@ function requestNotifyPermission(){
    Only works from the home-screen app (iOS 16.4+) with notifications allowed.
    While Rakk is on screen near the end, the push is cancelled so the beep
    alone marks it; leaving the app schedules it again. */
-const RAKK_BUILD=16;
+const RAKK_BUILD=17;
 const PUSH_URL="https://hmbqsfjmelpdzyiwmful.supabase.co/functions/v1/rest-alert";
 const RP={reg:null,key:null,sub:null,set:false};
 function b64uBytes(str){const b=atob(str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4));
