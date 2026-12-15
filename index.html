@@ -563,8 +563,9 @@ h2,h3,h4{font-family:"Barlow Condensed",sans-serif;font-weight:600}
   .timer{left:108px}
   .toast-stack{left:108px}
 }
-/* Reduce Motion calms the app, but not the launch screen (it is the point of it) */
-@media (prefers-reduced-motion:reduce){*:not(#splash):not(#splash *){animation:none!important;transition:none!important}}
+/* Reduce Motion calms the app, but not the launch screen (it is the point of it).
+   Settings > Effects (html.fx) overrides it: the person asked for motion in Rakk. */
+@media (prefers-reduced-motion:reduce){html:not(.fx) *:not(#splash):not(#splash *){animation:none!important;transition:none!important}}
 
 /* ==========================================================
    Rakk visual system. Quiet graphite chrome, one chalk-yellow
@@ -1075,6 +1076,7 @@ button,input,select,textarea{font-family:inherit}
 .bk-later{background:transparent;border:0;color:var(--dim);font-size:13px;padding:8px;cursor:pointer;min-height:40px}
 .stat b small{font-size:13px;color:var(--muted);margin-left:4px;font-weight:400}
 </style>
+<link rel="stylesheet" href="fx.css">
 </head>
 <body>
 <!-- Launch screen: the bar sits empty, then each pair of plates slides on
@@ -1361,7 +1363,8 @@ var RakkSplash=(function(){
 
 <div class="timer" id="timer">
   <div class="timer-in">
-    <div class="timer-clock" id="t-clock">0:00</div>
+    <div class="t-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="t-bg" cx="32" cy="32" r="28"/><circle class="t-fg" id="t-ring" cx="32" cy="32" r="28"/></svg>
+      <div class="timer-clock" id="t-clock">0:00</div></div>
     <div class="timer-meta"><b id="t-name">Rest</b><span id="t-sub">next set</span></div>
     <button id="t-add">+30s</button>
     <button id="t-skip">Skip</button>
@@ -1388,6 +1391,7 @@ var RakkSplash=(function(){
   </div>
 </div>
 
+<script src="fx.js"></script>
 <script>
 /* ==========================================================
    CLOUD SYNC CONFIG
@@ -2906,6 +2910,7 @@ function warmupPlan(work,id){
    RENDER
    ========================================================== */
 function render(){
+  applyFx();
   const nav=document.getElementById("days");nav.innerHTML="";
   dayKeys().forEach(dk=>{
     const b=document.createElement("button");
@@ -3134,7 +3139,7 @@ function exerciseEl(sl,i){
       if(st.done&&prev&&blank()){fillPrev();beat(row,st,prev);tally();}
       ensureSessionStarted();
       paintLoad();paintDrop();
-      if(st.done){checkPR(id,st,row);afterSetDone(sl,id,j,nSets);}
+      if(st.done){if(window.RakkFX)RakkFX.check(btn);checkPR(id,st,row,true);afterSetDone(sl,id,j,nSets);}
       scheduleAutosave();};
     beat(row,st,prev);checkPR(id,st,row);wrap.appendChild(row);
     if(st.note){const n=document.createElement("div");n.className="set-note";n.textContent=st.note;
@@ -3532,7 +3537,7 @@ function bestEverE1RM(id,excludeSessionId){
   });
   return best;
 }
-function checkPR(id,st,row){
+function checkPR(id,st,row,live){
   row.classList.remove("is-pr");
   if(!st.done||isWarm(st))return;
   const w=parseFloat(st.w),r=parseFloat(st.r);
@@ -3557,7 +3562,9 @@ function checkPR(id,st,row){
   const already=S.sessionPRs[id];
   if(!already||val>already.val){
     S.sessionPRs[id]={val,w,r,name:LIB[id].n};
-    showToast(`New record \u00b7 ${LIB[id].n} ${w} ${unit()} \u00d7 ${r}`);
+    /* a record set by ticking the set gets the full burst; otherwise a toast */
+    if(!(live&&window.RakkFX&&RakkFX.pr(row,{name:LIB[id].n,line:`${w} ${unit()} \u00d7 ${r} \u00b7 est. max ${Math.round(val)} ${unit()}`})))
+      showToast(`New record \u00b7 ${LIB[id].n} ${w} ${unit()} \u00d7 ${r}`);
   }
 }
 function showToast(msg,cls){
@@ -3701,7 +3708,9 @@ function paintLoad(){
       html+=`<i class="lp${on?" on":""}" style="--c:${c};height:${h}px"></i>`;
     }
   });
+  const was=window.RakkFX?[...host.children].map(e=>e.classList.contains("on")):null;
   host.innerHTML=html;
+  if(window.RakkFX)RakkFX.plates(host,was);
   const lc=document.getElementById("load-count");
   if(lc)lc.textContent=`${done} of ${total} sets`;
 }
@@ -3774,6 +3783,7 @@ function paintTimer(){
   const cl=document.getElementById("t-clock");
   cl.textContent=fmtClock(T.left);cl.classList.toggle("done",T.left<=0);
   document.getElementById("t-fill").style.width=Math.max(0,Math.min(100,(T.left/T.total)*100))+"%";
+  if(window.RakkFX)RakkFX.timer(T.left,T.total);
 }
 /* ---- background resilience: notifications + a silent keep-alive loop ----
    Locked-screen JS timers get throttled or fully suspended by the OS, especially
@@ -3797,7 +3807,7 @@ function requestNotifyPermission(){
    Only works from the home-screen app (iOS 16.4+) with notifications allowed.
    While Rakk is on screen near the end, the push is cancelled so the beep
    alone marks it; leaving the app schedules it again. */
-const RAKK_BUILD=15;
+const RAKK_BUILD=16;
 const PUSH_URL="https://hmbqsfjmelpdzyiwmful.supabase.co/functions/v1/rest-alert";
 const RP={reg:null,key:null,sub:null,set:false};
 function b64uBytes(str){const b=atob(str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4));
@@ -3860,6 +3870,7 @@ function tickTimer(){
 function startTimer(rest,name,setNo,ofSets){
   T.total=parseRest(rest);T.name=name;T.beeped=false;
   T.endAt=Date.now()+T.total*1000;
+  if(window.RakkFX)RakkFX.timerStart();
   document.getElementById("t-name").textContent=name;
   document.getElementById("t-sub").textContent=`set ${setNo} of ${ofSets} done \u00b7 resting ${
     T.total>=60?(T.total/60).toFixed(T.total%60?1:0)+" min":T.total+" s"}`;
@@ -3875,8 +3886,8 @@ function stopTimer(){
   clearInterval(T.id);T.id=null;
   document.getElementById("timer").classList.remove("on");document.body.classList.remove("timing");
 }
-document.getElementById("t-skip").onclick=stopTimer;
-document.getElementById("t-add").onclick=()=>{T.endAt+=30000;T.beeped=false;
+document.getElementById("t-skip").onclick=()=>{if(window.RakkFX)RakkFX.tap("light");stopTimer();};
+document.getElementById("t-add").onclick=()=>{if(window.RakkFX)RakkFX.tap("light");T.endAt+=30000;T.beeped=false;
   T.total=Math.max(T.total,Math.round((T.endAt-Date.now())/1000));tickTimer();
   if(RP.sub)pushSchedule();};
 document.addEventListener("visibilitychange",()=>{
@@ -3892,11 +3903,14 @@ function registerSW(){
 /* ==========================================================
    SHEETS
    ========================================================== */
-function openS(){document.getElementById("sheet-bg").classList.add("on");
-  document.getElementById("sheet").classList.add("on");}
+function openS(){const bg=document.getElementById("sheet-bg"),sh=document.getElementById("sheet");
+  if(window.RakkFX)RakkFX.sheetIn(sh,bg);
+  bg.classList.add("on");sh.classList.add("on");}
 function sheetCleanup(){if(S.onSheetClose){const f=S.onSheetClose;S.onSheetClose=null;try{f();}catch(e){}}}
-function closeSheet(){sheetCleanup();document.getElementById("sheet-bg").classList.remove("on");
-  document.getElementById("sheet").classList.remove("on");S.sheetSlot=null;S.addMeal=null;}
+function closeSheet(){sheetCleanup();S.sheetSlot=null;S.addMeal=null;
+  const bg=document.getElementById("sheet-bg"),sh=document.getElementById("sheet");
+  if(window.RakkFX&&RakkFX.sheetOut(sh,bg))return;
+  bg.classList.remove("on");sh.classList.remove("on");}
 function prepSheet(title,sub,why,showReset){
   sheetCleanup();
   document.getElementById("sheet-title").textContent=title;
@@ -3908,6 +3922,7 @@ function prepSheet(title,sub,why,showReset){
   document.getElementById("sheet-reset").style.display=showReset?"":"none";
 }
 document.getElementById("sheet-bg").onclick=closeSheet;
+if(window.RakkFX)RakkFX.sheetDrag(document.getElementById("sheet"),document.getElementById("sheet-bg"),closeSheet);
 document.getElementById("sheet-close").onclick=closeSheet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet();});
 
@@ -4155,6 +4170,7 @@ function renderCalendar(){
     <div class="streak-cell"><b>${c.thisWeek}</b><span>This week</span></div>
     <div class="streak-cell"><b>${c.in30}</b><span>Last 30 days</span></div>
     <div class="streak-cell"><b>${c.total}</b><span>All time</span></div>`;
+  if(window.RakkFX)RakkFX.streak(document.getElementById("streaks"),c.cur);
 
   const dow=document.querySelector(".cal-dow");
   if(!dow.childElementCount)dow.innerHTML=["M","T","W","T","F","S","S"].map(x=>`<i>${x}</i>`).join("");
@@ -5041,6 +5057,7 @@ function setView(name){
   });
   document.querySelectorAll("#appnav button").forEach(b=>
     b.setAttribute("aria-current",b.dataset.view===name?"true":"false"));
+  if(window.RakkFX)RakkFX.view(name,document.getElementById("view-"+name));
   if(name==="calendar")renderCalendar();
   if(name==="progress"){drawYear();drawLift();drawBW();drawCardio();}
   if(name==="fuel")renderFood();
@@ -5087,7 +5104,7 @@ function openSettings(){
       <div class="oc">${esc(PROGRAMS[k].blurb)}</div></button>`;}).join("");
 
   const tog=(key,title,desc)=>`<div class="toggle-row"><div class="tt"><b>${title}</b><span>${desc}</span></div>
-    <button class="sw" data-tog="${key}" aria-pressed="${(key==="rest_timer"||key==="keep_awake")?p[key]!==false:!!p[key]}" aria-label="${title}"></button></div>`;
+    <button class="sw" data-tog="${key}" aria-pressed="${(key==="rest_timer"||key==="keep_awake"||key==="effects"||key==="haptics")?p[key]!==false:!!p[key]}" aria-label="${title}"></button></div>`;
 
   const account=CLOUD_ON?`<div class="set-group"><h5>Backup</h5><div id="acct-box"></div></div>`:"";
 
@@ -5116,6 +5133,8 @@ function openSettings(){
       </div>
     </div>
     <div class="set-group"><h5>App</h5>
+      ${tog("effects","Effects","Animations as you log: plates, records, slides. Plays even with the phone's Reduce Motion on.")}
+      ${tog("haptics","Vibration","A light tap when you tick a set, hit a record or switch screens. Needs iOS 18.")}
       <div class="toggle-row"><div class="tt"><b>Launch screen</b><span>Rakk build ${RAKK_BUILD}</span></div>
         <button class="btn sm ghost" id="s-splash">Replay</button></div>
     </div>`;
@@ -5131,6 +5150,8 @@ function openSettings(){
     if((k==="guard_spine"||k==="guard_shoulder")&&next)autoSwapOut(k==="guard_spine"?"spine":"shoulder");
     if(k==="rest_timer"&&!next)stopTimer();
     if(k==="keep_awake"){if(next&&sessionStartedAt())keepScreenOn();else releaseScreen();}
+    if(k==="effects"||k==="haptics")applyFx();
+    if(k==="haptics"&&next&&window.RakkFX)RakkFX.tap("light");
     b.setAttribute("aria-pressed",next);persistConfig();render();});
 
   document.getElementById("s-deload").onclick=()=>{deloadOn(todayKey())?endDeload():startDeload();closeSheet();};
@@ -5880,7 +5901,7 @@ document.getElementById("st-add").onclick=()=>{
 window.addEventListener("online",()=>{if(D.log.bcq.length)showToast(D.log.bcq.length+" saved scan"+(D.log.bcq.length>1?"s":"")+" can be looked up now in Food");});
 document.getElementById("sb-start").onclick=()=>{ensureSessionStarted();setStatus("Session started");};
 document.querySelectorAll("#appnav button").forEach(b=>{
-  b.onclick=()=>setView(b.dataset.view);});
+  b.onclick=()=>{if(window.RakkFX)RakkFX.navTap(b);setView(b.dataset.view);};});
 document.getElementById("cal-prev").onclick=()=>{
   S.calMonth=new Date(S.calMonth.getFullYear(),S.calMonth.getMonth()-1,1);renderCalendar();};
 document.getElementById("cal-next").onclick=()=>{
@@ -5973,6 +5994,7 @@ async function finishSession(endAt){
   clearSessionClock();
   S.sessionPRs={};
   openS();
+  if(window.RakkFX)RakkFX.finish(extra,prs.length,st.sets);
   setStatus("Session finished");
 }
 document.getElementById("clear").onclick=()=>{
@@ -6025,8 +6047,10 @@ async function bootLocal(){
   finishBoot();
   loadCatalog();
 }
+function applyFx(){const p=P();if(window.RakkFX&&p)RakkFX.apply(p.effects,p.haptics);}
 function finishBoot(){
   if(!D.profile)D.profile=blankProfile();
+  applyFx();
   if(!PROGRAMS[D.profile.program_key])D.profile.program_key="advanced";
   S.day=dayKeys()[0];
   applyProfileToForm();syncUnitUI();syncModeUI();
