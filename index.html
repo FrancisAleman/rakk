@@ -936,6 +936,24 @@ body.timing{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
   background:color-mix(in srgb,var(--ss) 28%,transparent)}
 
 /* ---------- coaching banner (deload) ---------- */
+.week-head{margin:14px 0 4px;padding:13px 15px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.week-head .wh-top{display:flex;align-items:center;gap:10px}
+.week-head .wh-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.week-head .wh-t span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.week-head .wh-t b{font-size:17px;font-weight:600}
+.week-head p{font-size:14px;color:var(--muted);margin-top:8px;line-height:1.5}
+.week-head>.btn{margin-top:10px}
+.wk-list{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}
+.wk-row{display:flex;align-items:center;gap:8px}
+.wk-day{width:34px;font-weight:600;font-size:14px}
+.wk-name{flex:1;min-width:0;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--bone)}
+.wk-name:disabled{opacity:.4}
+.wk-rest,.wk-clear{font-size:13px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted)}
+.wk-rest[aria-pressed="true"]{color:inherit;border-color:currentColor}
+.wk-n{font-size:12px;color:var(--muted);min-width:30px;text-align:right}
+.wk-done{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;gap:4px}
+.wk-done span{font-size:14px;color:var(--muted);line-height:1.45}
+.wk-done .sheet-foot{margin-top:8px}
 .coach{margin:14px 0 4px;padding:14px 15px;border:1px solid #5C4A12;border-radius:var(--radius);background:#1E1B10}
 .coach b{font-weight:600}
 .coach p{font-size:14px;color:#D9CFA8;margin-top:6px;line-height:1.5}
@@ -1194,6 +1212,7 @@ var RakkSplash=(function(){
   </div>
 
   <div id="backup-nag"></div>
+  <div id="week-head"></div>
   <div id="coach"></div>
   <main id="session"></main>
   <div class="hidden-bar" id="hidden-bar"></div>
@@ -2194,6 +2213,205 @@ const PROGRAMS={
 /* emphasis adds slots by day type */
 
 /* ==========================================================
+   MY WEEK. A split built from what you actually do. Each
+   weekday keeps its own lineup in D.meta.week; Rakk opens on
+   today's weekday, and finishing a workout that differs from
+   the usual asks whether to keep it as the new usual.
+   ========================================================== */
+const WEEK_KEYS=["mon","tue","wed","thu","fri","sat","sun"];
+const WEEK_NAMES={mon:"Monday",tue:"Tuesday",wed:"Wednesday",thu:"Thursday",fri:"Friday",sat:"Saturday",sun:"Sunday"};
+const WEEK_SHORT={mon:"Mon",tue:"Tue",wed:"Wed",thu:"Thu",fri:"Fri",sat:"Sat",sun:"Sun"};
+const LOWER_PATS=new Set(["knee","unilateral","hinge","ham-iso","quad-iso","glute","calf"]);
+const PAT_GROUP={"horiz-press":"Chest","chest-iso":"Chest","vert-pull":"Back","horiz-pull":"Back",
+  "vert-press":"Shoulders","lateral":"Side Delts","rear-delt":"Rear Delts","biceps":"Biceps","triceps":"Triceps",
+  "knee":"Legs","unilateral":"Legs","quad-iso":"Legs","hinge":"Legs","ham-iso":"Legs","glute":"Glutes","calf":"Calves","core":"Core"};
+function weekData(){
+  if(!D.meta)D.meta={};
+  const w=D.meta.week;
+  if(!w||typeof w!=="object"||!w.days)D.meta.week={days:{},pend:{}};
+  if(!D.meta.week.pend)D.meta.week.pend={};
+  WEEK_KEYS.forEach(k=>{if(!D.meta.week.days[k])D.meta.week.days[k]={name:"",rest:false,ex:[]};});
+  return D.meta.week;
+}
+function saveWeek(){weekData();D.meta.updated_at=now();persistConfig();}
+function weekdayOf(dateKey){return WEEK_KEYS[(dParse(dateKey).getDay()+6)%7];}
+function guessType(keys){
+  const pats=keys.map(k=>LIB[k]&&LIB[k].p).filter(p=>p&&p!=="core");
+  if(!pats.length)return "full";
+  const low=pats.filter(p=>LOWER_PATS.has(p)).length;
+  return low===pats.length?"lower":low===0?"upper":"full";
+}
+function autoName(keys){
+  const seen=[];keys.forEach(k=>{const g=LIB[k]&&PAT_GROUP[LIB[k].p];if(g&&!seen.includes(g))seen.push(g);});
+  const top=seen.slice(0,3);
+  if(!top.length)return "";
+  return top.length===1?top[0]:top.slice(0,-1).join(", ")+" & "+top[top.length-1];
+}
+function weekDayName(dk){
+  const d=weekData().days[dk];
+  if(d.rest)return "Rest";
+  return d.name||autoName(d.ex.map(x=>x.key))||"";
+}
+function weekDays(){
+  const w=weekData(),out={};
+  WEEK_KEYS.forEach(dk=>{
+    const d=w.days[dk];
+    const ex=d.rest?[]:d.ex.filter(x=>LIB[x.key]).map((x,i)=>{
+      const df=defaultsFor(LIB[x.key].p);
+      return{n:i+1,p:LIB[x.key].p,def:x.key,s:x.s||df.s,r:x.r||df.r,rir:x.rir!=null?x.rir:df.rir,rest:x.rest||df.rest};});
+    out[dk]={name:weekDayName(dk)||WEEK_NAMES[dk],short:WEEK_SHORT[dk],rest:!!d.rest,
+      type:guessType(ex.map(x=>x.def)),note:"",ex};
+  });
+  return out;
+}
+PROGRAMS.week={name:"My week",
+  blurb:"Your own split, Monday to Sunday. Rakk remembers what you do each weekday and opens on today's workout.",
+  get days(){return weekDays();}};
+function isWeek(){return progKey()==="week";}
+function firstDay(){return isWeek()?weekdayOf(S.date||todayKey()):dayKeys()[0];}
+function trainingDayCount(){
+  if(!isWeek())return dayKeys().length-1;
+  const w=weekData();return WEEK_KEYS.filter(k=>!w.days[k].rest&&w.days[k].ex.length).length;
+}
+/* overrides (swaps, removed, added, focus) on a week day are this week's changes;
+   they fold into the usual when saved, or drop away once the day has passed */
+function clearWeekOverrides(dk){
+  const m=x=>x.program_key==="week"&&x.day_key===dk;
+  tombstone(D.swaps,m);tombstone(D.hidden,m);tombstone(D.custom,m);tombstone(D.focus,m);
+}
+function applyWeekResets(){
+  const w=weekData();let changed=false;
+  Object.keys(w.pend).forEach(dk=>{
+    if(w.pend[dk]&&w.pend[dk]<(S.date||todayKey())){clearWeekOverrides(dk);delete w.pend[dk];changed=true;}});
+  if(changed)saveWeek();
+}
+function loggedCount(id){
+  return (S.cur[id]||[]).filter(x=>!isWarm(x)&&(x.done||x.w!==""||x.r!=="")).length;
+}
+function loggedLineup(){
+  const seen=new Set(),out=[];
+  slotsFor(S.day).forEach(sl=>{
+    const id=exFor(sl),n=loggedCount(id);
+    if(!n||seen.has(id))return;seen.add(id);
+    out.push({key:id,s:Math.max(sl.s||0,n),r:sl.r,rir:sl.rir,rest:sl.rest});
+  });
+  return out;
+}
+function saveUsual(dk,lineup){
+  const w=weekData(),d=w.days[dk];
+  const old={};d.ex.forEach(x=>old[x.key]=x);
+  d.ex=lineup.map(x=>old[x.key]?Object.assign({},old[x.key]):x);
+  d.rest=false;
+  clearWeekOverrides(dk);delete w.pend[dk];
+  saveWeek();
+}
+/* called from the finish sheet: returns an element to show, or null */
+function weekFinishNote(){
+  if(!isWeek())return null;
+  const dk=S.day,w=weekData(),d=w.days[dk];
+  const lineup=loggedLineup();if(!lineup.length)return null;
+  const base=d.rest?[]:d.ex.map(x=>x.key),now_=lineup.map(x=>x.key);
+  const el=document.createElement("div");el.className="wk-done";
+  const day=WEEK_NAMES[dk];
+  if(!base.length&&!d.rest){
+    saveUsual(dk,lineup);
+    el.innerHTML=`<b>Saved as your usual ${esc(day)}</b><span>Next ${esc(day)}, Rakk opens on this workout.</span>`;
+    return el;
+  }
+  if(base.join("|")===now_.join("|")){
+    if(w.pend[dk]){delete w.pend[dk];saveWeek();}
+    return null;
+  }
+  el.innerHTML=`<b>${d.rest?`Make ${esc(day)} a training day?`:`Save this as your usual ${esc(day)}?`}</b>
+    <span>${d.rest?`${esc(day)} is set as a rest day. Saving keeps this workout for next ${esc(day)}.`
+      :`It's different from your usual ${esc(day)}. If you keep your usual, today's changes stay in today's log only.`}</span>
+    <div class="sheet-foot"><button class="btn sm" id="wk-save">Save as usual</button>
+    <button class="btn sm ghost" id="wk-keep">Keep my usual</button></div>`;
+  el.querySelector("#wk-save").onclick=()=>{saveUsual(dk,lineup);
+    el.innerHTML=`<b>Saved as your usual ${esc(day)}</b>`;render();};
+  el.querySelector("#wk-keep").onclick=()=>{w.pend[dk]=S.date;saveWeek();
+    el.innerHTML=`<b>Kept your usual ${esc(day)}</b><span>Next ${esc(day)} opens on it again.</span>`;};
+  return el;
+}
+/* fill empty weekdays from the last 7 days of logs */
+function lastWeekLineups(){
+  const end=todayKey(),start=addDays(end,-6),out={};
+  live(D.sessions).filter(s=>s.date>=start&&s.date<=end).sort((a,b)=>a.date<b.date?-1:1).forEach(s=>{
+    const dk=weekdayOf(s.date),order=[],cnt={};
+    live(D.sets).filter(x=>x.session_id===s.id&&x.kind!=="w"&&LIB[x.exercise_key]&&(x.completed||x.weight!=null||x.reps!=null))
+      .forEach(x=>{if(!(x.exercise_key in cnt)){cnt[x.exercise_key]=0;order.push(x.exercise_key);}cnt[x.exercise_key]++;});
+    if(!order.length)return;
+    if(!out[dk])out[dk]={ex:[],name:""};
+    order.forEach(k=>{if(!out[dk].ex.some(e=>e.key===k)){
+      const df=defaultsFor(LIB[k].p);out[dk].ex.push({key:k,s:cnt[k],r:df.r,rir:df.rir,rest:df.rest});}});
+    const pd=PROGRAMS[s.program_key]&&s.program_key!=="week"&&PROGRAMS[s.program_key].days[s.day_key];
+    if(pd&&!out[dk].name&&!pd.core)out[dk].name=pd.name;
+  });
+  return out;
+}
+function fillableDays(){
+  const w=weekData(),found=lastWeekLineups();
+  return WEEK_KEYS.filter(k=>found[k]&&!w.days[k].ex.length&&!w.days[k].rest);
+}
+function fillWeek(){
+  const w=weekData(),found=lastWeekLineups(),done=[];
+  fillableDays().forEach(k=>{w.days[k].ex=found[k].ex;if(!w.days[k].name&&found[k].name)w.days[k].name=found[k].name;
+    clearWeekOverrides(k);done.push(WEEK_SHORT[k]);});
+  if(done.length)saveWeek();
+  return done;
+}
+function paintWeekHead(){
+  const box=document.getElementById("week-head");if(!box)return;
+  if(!isWeek()){box.innerHTML="";box.className="";return;}
+  const w=weekData(),dk=S.day,d=w.days[dk],day=WEEK_NAMES[dk];
+  const nm=weekDayName(dk),fill=fillableDays();
+  box.className="week-head";
+  let body="";
+  if(d.rest)body=`<p>Rest day. If you train anyway, add exercises below and Rakk can save them for next ${esc(day)}.</p>`;
+  else if(!d.ex.length)body=`<p>Nothing saved for ${esc(day)} yet. Log your workout and Rakk keeps it as your usual ${esc(day)}.</p>`;
+  box.innerHTML=`<div class="wh-top"><div class="wh-t"><span>${esc(day)}${dk===weekdayOf(todayKey())?" · today":""}</span>
+    <b>${esc(d.rest?"Rest":(nm||"Not set yet"))}</b></div>
+    <button class="btn sm ghost" id="wk-edit">Edit my week</button></div>${body}
+    ${fill.length?`<button class="btn sm" id="wk-fill">Fill ${fill.length>1?fill.length+" days":fill.map(k=>WEEK_NAMES[k]).join("")} from the last 7 days</button>`:""}`;
+  box.querySelector("#wk-edit").onclick=openWeekSheet;
+  const f=box.querySelector("#wk-fill");
+  if(f)f.onclick=()=>{const done=fillWeek();loadSession();render();
+    setStatus(done.length?"Filled "+done.join(", ")+" from your last 7 days":"Nothing new to fill");};
+}
+function openWeekSheet(){
+  const w=weekData();
+  prepSheet("My week","Name each day or set it as rest. Rakk fills in the exercises from what you log.","",false);
+  const box=document.getElementById("sheet-extra");
+  const fill=fillableDays();
+  box.innerHTML=`<div class="wk-list">${WEEK_KEYS.map(k=>{const d=w.days[k];
+    return `<div class="wk-row" data-wk="${k}">
+      <span class="wk-day">${WEEK_SHORT[k]}</span>
+      <input type="text" class="wk-name" maxlength="40" value="${esc(d.name)}" placeholder="${esc(autoName(d.ex.map(x=>x.key))||"Name, e.g. Chest & Biceps")}" aria-label="${WEEK_NAMES[k]} name"${d.rest?" disabled":""}>
+      <button type="button" class="wk-rest" aria-pressed="${!!d.rest}">Rest</button>
+      <span class="wk-n">${d.ex.length?d.ex.length+" ex":""}</span>
+      ${d.ex.length?`<button type="button" class="wk-clear" aria-label="Clear ${WEEK_NAMES[k]}'s exercises">Clear</button>`:""}
+    </div>`;}).join("")}</div>
+    ${fill.length?`<button class="btn sm ghost" id="wk-fill2">Fill ${fill.map(k=>WEEK_SHORT[k]).join(", ")} from the last 7 days</button>`:""}
+    <div class="sheet-foot"><button class="btn sm" id="wk-done">Done</button></div>`;
+  box.querySelectorAll(".wk-row").forEach(row=>{
+    const k=row.dataset.wk,d=w.days[k];
+    const inp=row.querySelector(".wk-name");
+    inp.oninput=()=>{d.name=inp.value.trim();saveWeek();};
+    row.querySelector(".wk-rest").onclick=e=>{d.rest=!d.rest;e.currentTarget.setAttribute("aria-pressed",d.rest);
+      inp.disabled=d.rest;saveWeek();};
+    const c=row.querySelector(".wk-clear");
+    if(c)c.onclick=()=>confirmSheet("Clear "+WEEK_NAMES[k]+"?",
+      "Its exercises come off your usual "+WEEK_NAMES[k]+". Your logged workouts stay in your history.","Clear",
+      ()=>{d.ex=[];clearWeekOverrides(k);saveWeek();loadSession();render();openWeekSheet();},true);
+  });
+  const f2=box.querySelector("#wk-fill2");
+  if(f2)f2.onclick=()=>{const done=fillWeek();loadSession();render();openWeekSheet();
+    setStatus(done.length?"Filled "+done.join(", ")+" from your last 7 days":"Nothing new to fill");};
+  box.querySelector("#wk-done").onclick=()=>{closeSheet();loadSession();render();};
+  openS();
+}
+
+/* ==========================================================
    FOCUS BLOCKS — per-day extra volume. Each block declares
    which day types it belongs on, so a day only ever offers
    work that makes sense for it. No arms on leg day.
@@ -2464,7 +2682,7 @@ function rerenderAll(){
   S._logCache=null;S._calCache=null;
   if(!D.profile)D.profile=blankProfile();
   if(!PROGRAMS[D.profile.program_key])D.profile.program_key="advanced";
-  if(!days()[S.day])S.day=dayKeys()[0];
+  if(!days()[S.day])S.day=firstDay();
   applyProfileToForm();syncUnitUI();syncModeUI();
   loadSession();render();drawBW();buildLiftPicker();macros();syncNote();
   if(S.view==="calendar")renderCalendar();
@@ -2939,22 +3157,23 @@ document.addEventListener("focusout",()=>{
 });
 function render(){
   applyFx();
+  if(isWeek())applyWeekResets();
   const nav=document.getElementById("days");nav.innerHTML="";
   dayKeys().forEach(dk=>{
     const b=document.createElement("button");
-    b.className="tab"+(days()[dk].core?" opt-day":"");
-    b.innerHTML=esc(days()[dk].name)+(activeFocus(dk).length?'<span class="dot"></span>':"");
+    b.className="tab"+(days()[dk].core||days()[dk].rest?" opt-day":"");
+    b.innerHTML=esc(days()[dk].short||days()[dk].name)+(activeFocus(dk).length?'<span class="dot"></span>':"");
     b.setAttribute("role","tab");b.setAttribute("aria-selected",dk===S.day);
     b.onclick=async()=>{await flushAutosave();S.day=dk;loadSession();render();};
     nav.appendChild(b);
   });
   renderChips();
   document.getElementById("prog-label").textContent=
-    PROGRAMS[progKey()].name+" \u00b7 "+(dayKeys().length-1)+" days";
+    PROGRAMS[progKey()].name+" \u00b7 "+trainingDayCount()+" days";
 
   const host=document.getElementById("session");host.innerHTML="";
   const slots=orderForSupersets(slotsFor(S.day));
-  paintCoach();
+  paintCoach();paintWeekHead();
   let lastBlock=null;const anchor={},shown=new Set();
   const blockHead=(blk,note)=>{
     const bh=document.createElement("div");bh.className="block-head";shown.add(blk);
@@ -3835,7 +4054,7 @@ function requestNotifyPermission(){
    Only works from the home-screen app (iOS 16.4+) with notifications allowed.
    While Rakk is on screen near the end, the push is cancelled so the beep
    alone marks it; leaving the app schedules it again. */
-const RAKK_BUILD=18;
+const RAKK_BUILD=19;
 const PUSH_URL="https://hmbqsfjmelpdzyiwmful.supabase.co/functions/v1/rest-alert";
 const RP={reg:null,key:null,sub:null,set:false};
 function b64uBytes(str){const b=atob(str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4));
@@ -5167,7 +5386,7 @@ function openSettings(){
 
   box.querySelectorAll("[data-prog]").forEach(b=>b.onclick=()=>{
     p.program_key=b.dataset.prog;p.updated_at=now();persistConfig();
-    S.day=dayKeys()[0];loadSession();render();closeSheet();
+    S.day=firstDay();loadSession();render();closeSheet();
     setStatus(PROGRAMS[progKey()].name+": "+PROGRAMS[progKey()].blurb);});
 
   box.querySelectorAll("[data-tog]").forEach(b=>b.onclick=()=>{
@@ -5301,7 +5520,7 @@ function ioSheet(mode){
       Sync.forceFull();
       registerUsedFx();
       S._logCache=null;S._calCache=null;
-      if(!days()[S.day])S.day=dayKeys()[0];
+      if(!days()[S.day])S.day=firstDay();
       applyProfileToForm();syncUnitUI();syncModeUI();loadSession();render();
       drawBW();buildLiftPicker();macros();syncNote();renderFood();closeSheet();setStatus("Data restored");
     }
@@ -5906,7 +6125,7 @@ function syncNote(){
 document.getElementById("date").value=S.date;
 document.getElementById("bw-date").value=S.date;
 document.getElementById("date").onchange=async e=>{const nv=e.target.value;
-  await flushAutosave();S.date=nv;loadSession();render();};
+  await flushAutosave();S.date=nv;if(isWeek()&&nv)S.day=weekdayOf(nv);loadSession();render();};
 document.getElementById("save").onclick=saveSession;
 document.getElementById("finish").onclick=finishSession;
 document.getElementById("note").oninput=()=>{ensureSessionStarted();scheduleAutosave();};
@@ -6009,6 +6228,7 @@ async function finishSession(endAt){
     const d=document.createElement("div");d.className="opt-empty";
     d.textContent="No sets logged for this session yet.";extra.appendChild(d);
   }
+  const wn=weekFinishNote();if(wn)extra.appendChild(wn);
   if(sessRow){
     const hb=document.createElement("div");hb.className="sheet-foot";
     hb.innerHTML='<button class="btn sm ghost" id="sum-hr">Add heart rate from Apple Watch</button>';
@@ -6076,7 +6296,7 @@ function finishBoot(){
   if(!D.profile)D.profile=blankProfile();
   applyFx();
   if(!PROGRAMS[D.profile.program_key])D.profile.program_key="advanced";
-  S.day=dayKeys()[0];
+  S.day=firstDay();
   applyProfileToForm();syncUnitUI();syncModeUI();
   loadSession();render();drawBW();buildLiftPicker();macros();syncNote();
   S._calCache=null;
