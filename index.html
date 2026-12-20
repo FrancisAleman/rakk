@@ -1014,9 +1014,23 @@ code{font-family:"Kanit",sans-serif;font-size:12px;color:var(--bone)}
 .fu-n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cs-note{margin-top:12px;font-size:14px}
 .ms-tab{margin-top:12px;border-top:1px solid var(--line)}
-.bw-rows{margin-top:14px;border-top:1px solid var(--line)}
-.bw-rows-h{display:flex;justify-content:space-between;padding:10px 0 4px;font-family:"Kanit",sans-serif;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
-.bw-row{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:baseline;width:100%;padding:11px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--bone);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.bw-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:34px}
+.bw-head .btn{min-height:40px;padding:0 18px}
+.bw-big{font-family:"Kanit Display",sans-serif;font-weight:600;font-size:60px;line-height:1;margin-top:14px;color:var(--bone)}
+.bw-big small{font-family:"Kanit",sans-serif;font-weight:400;font-size:18px;color:var(--muted);margin-left:8px}
+.bw-sub{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:13.5px;color:var(--muted)}
+.bw-chip{background:var(--surface);border:1px solid var(--line);color:var(--bone);border-radius:14px;padding:3px 11px;font-weight:500}
+.bw-range{display:flex;gap:4px;margin-top:18px}
+.bw-range button{min-width:46px;min-height:34px;border:0;border-radius:8px;background:none;color:var(--muted);font-family:"Kanit",sans-serif;font-size:13px;cursor:pointer}
+.bw-range button[aria-pressed=true]{background:#232934;color:var(--bone);font-weight:600}
+.bw-chart{margin-top:8px}.bw-chart svg{width:100%;height:auto;display:block;overflow:visible}
+.bw-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.bw-tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.bw-tile b{display:block;font-family:"Kanit",sans-serif;font-weight:500;font-size:20px;color:var(--bone)}
+.bw-tile span{font-size:12px;color:var(--muted)}
+.bw-rows{margin-top:20px;border-top:1px solid var(--line)}
+.bw-rows-h{display:flex;justify-content:space-between;align-items:center;padding:8px 0 2px;font-family:"Kanit",sans-serif;font-size:13px;color:var(--muted)}
+.bw-row{display:grid;grid-template-columns:1fr auto 3.2em auto;gap:14px;align-items:baseline;width:100%;padding:11px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--bone);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .bw-row b{font-family:"Kanit",sans-serif;font-weight:500}.bw-row small{color:var(--muted);font-size:11px}
 .bw-row i{font-style:normal;font-size:20px;line-height:1;color:var(--dim)}
 .bwd-big{font-family:"Kanit Display",sans-serif;font-weight:600;font-size:48px;line-height:1;margin:4px 0 16px;color:var(--bone)}
@@ -1025,7 +1039,8 @@ code{font-family:"Kanit",sans-serif;font-size:12px;color:var(--bone)}
 .bwd-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
 .bwd-row span{color:var(--muted)}.bwd-row b{font-weight:500;color:var(--bone);text-align:right}
 .bw-row:active{background:rgba(255,255,255,.04)}
-.bw-more{margin-top:10px}
+.bw-more{background:none;border:0;color:var(--muted);font-family:"Kanit",sans-serif;font-size:13px;letter-spacing:0;text-transform:none;cursor:pointer;padding:6px 0}
+.bw-row em{font-style:normal;font-size:12.5px;color:var(--muted);text-align:right}
 .ms-r{display:grid;grid-template-columns:1.3fr .9fr .8fr .8fr;gap:8px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
 .ms-r>span:first-child{color:var(--bone)}
 .ms-r b{font-family:"Kanit",sans-serif;font-weight:500;color:var(--bone);text-align:right}
@@ -1311,16 +1326,11 @@ var RakkSplash=(function(){
     <div id="vol-chart"></div>
     <div class="readout" id="vol-sum"></div>
 
-    <h3 style="font-size:24px;margin-top:34px">Bodyweight</h3>
-    <p class="lede">Weigh in at the same time each day. The heavy line is the 7-day average. That's the one that tells the truth.</p>
-    <div class="bw-entry">
-      <div class="field"><label for="bw-date">Date</label><input type="date" id="bw-date"></div>
-      <div class="field"><label for="bw-val" id="bw-label">Weight (lb)</label>
-        <input type="number" id="bw-val" inputmode="decimal" step="0.1" placeholder="160"></div>
-      <button class="btn sm" id="bw-add">Log</button>
-    </div>
-    <div class="chart-box" id="bw-chart"></div>
-    <div class="readout" id="bw-stats"></div>
+    <div class="bw-head"><h3 style="font-size:24px;margin:0">Bodyweight</h3><button class="btn sm" id="bw-log">+ Log</button></div>
+    <div id="bw-hero"></div>
+    <div class="bw-range" id="bw-range" role="group" aria-label="Chart range"></div>
+    <div class="bw-chart" id="bw-chart"></div>
+    <div class="bw-tiles" id="bw-stats"></div>
     <div id="bw-list"></div>
 
     <h3 style="font-size:24px;margin-top:34px">Measurements</h3>
@@ -4573,7 +4583,7 @@ function requestNotifyPermission(){
    Only works from the home-screen app (iOS 16.4+) with notifications allowed.
    While Rakk is on screen near the end, the push is cancelled so the beep
    alone marks it; leaving the app schedules it again. */
-const RAKK_BUILD=25;
+const RAKK_BUILD=26;
 const PUSH_URL="https://hmbqsfjmelpdzyiwmful.supabase.co/functions/v1/rest-alert";
 const RP={reg:null,key:null,sub:null,set:false};
 function b64uBytes(str){const b=atob(str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4));
@@ -6057,9 +6067,7 @@ function syncUnitUI(){
   document.getElementById("ht-imp").style.display=u==="lb"?"":"none";
   document.getElementById("ht-met").style.display=u==="lb"?"none":"";
   document.getElementById("wt-label").textContent="Bodyweight ("+u+")";
-  document.getElementById("bw-label").textContent="Weight ("+u+")";
   document.getElementById("wt").placeholder=u==="lb"?"160":"73";
-  document.getElementById("bw-val").placeholder=u==="lb"?"160":"73";
 }
 function applyProfileToForm(){
   const p=P();
@@ -6579,36 +6587,70 @@ function bwArray(){
   return Object.keys(bwIndex()).sort().map(d=>({date:d,x:new Date(d+"T00:00:00").getTime(),
     y:unit()==="lb"?bwIndex()[d]*2.20462:bwIndex()[d]}));
 }
+/* bodyweight: the 7-day average up top, one trend chart with a range, three tiles, recent list */
+const BW_RANGES=[["1M",30],["3M",91],["6M",182],["All",0]];
 function drawBW(){
-  const box=document.getElementById("bw-chart"),stats=document.getElementById("bw-stats");
-  const pts=bwArray();
+  const hero=document.getElementById("bw-hero"),box=document.getElementById("bw-chart"),
+    stats=document.getElementById("bw-stats"),rng=document.getElementById("bw-range");
+  if(!hero)return;
+  const pts=bwArray(),u=unit();
   if(pts.length<2){
-    box.innerHTML=`<div class="chart-empty">${pts.length?"One weigh-in logged. Daily entries build the trend line.":"Log your weight to start the trend.<br>Same time each day: mornings, after the bathroom, before food."}</div>`;
-    stats.innerHTML="";return;}
-  const avg=pts.map(p=>{
-    const win=pts.filter(q=>q.x<=p.x&&q.x>p.x-7*864e5);
-    return{x:p.x,y:win.reduce((s,q)=>s+q.y,0)/win.length};});
-  box.innerHTML=lineChart([{pts,color:"#4A5468",w:1.6,op:.85},
-    {pts:avg,color:"#2B5CC4",w:3,dots:false}],{label:"Bodyweight with seven day average"});
-  const cur=avg[avg.length-1].y;
-  const wkAgo=avg.filter(p=>p.x<=avg[avg.length-1].x-7*864e5).pop();
-  const chg=wkAgo?cur-wkAgo.y:null;
-  const first=pts[0],lastP=pts[pts.length-1];
+    hero.innerHTML=pts.length?`<div class="bw-big">${pts[0].y.toFixed(1)}<small>${u}</small></div>`:"";
+    rng.innerHTML="";stats.innerHTML="";
+    box.innerHTML=`<div class="chart-empty">${pts.length?"One weigh-in logged. A few more and your trend line appears.":"Tap + Log to add your first weigh-in.<br>Same time each day: mornings, after the bathroom, before food."}</div>`;
+    return;}
+  const avg=pts.map(p=>{const win=pts.filter(q=>q.x<=p.x&&q.x>p.x-7*864e5);
+    return{x:p.x,date:p.date,y:win.reduce((s,q)=>s+q.y,0)/win.length};});
+  const cur=avg[avg.length-1].y,lastX=pts[pts.length-1].x;
+  const wkAgo=avg.filter(p=>p.x<=lastX-7*864e5).pop();
+  const wk=wkAgo?cur-wkAgo.y:null;
+  const chip=wk===null?"":Math.abs(wk)<0.05?"Steady this week":`${wk<0?"\u25BC":"\u25B2"} ${Math.abs(wk).toFixed(1)} ${u} a week`;
+  hero.innerHTML=`<div class="bw-big">${cur.toFixed(1)}<small>${u}</small></div>
+    <div class="bw-sub">${chip?`<span class="bw-chip">${chip}</span>`:""}<span>7-day average</span></div>`;
+  const key=D.meta.bw_range||"1M",days=(BW_RANGES.find(r=>r[0]===key)||BW_RANGES[0])[1];
+  rng.innerHTML=BW_RANGES.map(([k])=>`<button type="button" data-r="${k}" aria-pressed="${k===key}">${k}</button>`).join("");
+  rng.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{D.meta.bw_range=b.dataset.r;D.meta.updated_at=now();persistConfig();drawBW();});
+  const from=days?lastX-(days-1)*864e5:-Infinity;
+  let P=pts.filter(p=>p.x>=from),A=avg.filter(p=>p.x>=from);
+  if(P.length<2){P=pts.slice(-2);A=avg.slice(-2);}
+  box.innerHTML=bwChart(P,A);
+  const first=A[0],lo=Math.min(...P.map(p=>p.y)),ch=cur-first.y;
+  const sg=x=>(x>0.05?"+":x<-0.05?"\u2212":"")+Math.abs(x).toFixed(1);
   stats.innerHTML=`
-    <div class="stat"><b>${cur.toFixed(1)}<small>${unit()}</small></b><span>7-day avg</span></div>
-    ${chg!==null?`<div class="stat"><b class="${chg>=0?"up":"down"}">${chg>=0?"+":""}${chg.toFixed(1)}</b><span>Per week</span></div>`:""}
-    <div class="stat"><b>${(lastP.y-first.y>=0?"+":"")+(lastP.y-first.y).toFixed(1)}</b><span>Since ${shortDate(first.date)}</span></div>
-    <div class="stat"><b>${pts.length}</b><span>Weigh-ins</span></div>`;
+    <div class="bw-tile"><b>${first.y.toFixed(1)}</b><span>Start, ${esc(shortDate(first.date))}</span></div>
+    <div class="bw-tile"><b>${lo.toFixed(1)}</b><span>Lowest</span></div>
+    <div class="bw-tile"><b>${sg(ch)}</b><span>Change</span></div>`;
+}
+function bwChart(P,A){
+  const W=360,H=190,PL=4,PR=34,PT=12,PB=26;
+  const ys=P.map(p=>p.y).concat(A.map(p=>p.y));let y0=Math.min(...ys),y1=Math.max(...ys);
+  const pad=Math.max(0.6,(y1-y0)*0.12);y0-=pad;y1+=pad;
+  const x0=P[0].x,x1=P[P.length-1].x;
+  const sx=x=>PL+(x1===x0?0.5:(x-x0)/(x1-x0))*(W-PL-PR),sy=y=>PT+(1-(y-y0)/(y1-y0))*(H-PT-PB);
+  let g="";
+  for(let i=0;i<=2;i++){const v=y0+(y1-y0)*i/2,yy=sy(v).toFixed(1);
+    g+=`<line x1="${PL}" x2="${W-PR}" y1="${yy}" y2="${yy}" stroke="#1E232C"/><text x="${W-PR+6}" y="${(+yy+3.5).toFixed(1)}" fill="#5F6878" font-size="10" font-family="Kanit, sans-serif">${Math.round(v)}</text>`;}
+  const line=A.map((p,i)=>(i?"L":"M")+sx(p.x).toFixed(1)+","+sy(p.y).toFixed(1)).join(" ");
+  const area=line+` L${sx(A[A.length-1].x).toFixed(1)},${H-PB} L${sx(A[0].x).toFixed(1)},${H-PB} Z`;
+  const dots=P.map(p=>`<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="2.4" fill="#4A5468"/>`).join("");
+  const L=A[A.length-1],lab=x=>{const k=dKey(new Date(x));return k===todayKey()?"Today":shortDate(k);};
+  return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bodyweight with seven day average">
+    <defs><linearGradient id="bwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E93E6" stop-opacity=".3"/><stop offset="1" stop-color="#6E93E6" stop-opacity="0"/></linearGradient></defs>
+    ${g}<path d="${area}" fill="url(#bwg)"/>${dots}
+    <path d="${line}" fill="none" stroke="#6E93E6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${sx(L.x).toFixed(1)}" cy="${sy(L.y).toFixed(1)}" r="4.5" fill="#0B0D11" stroke="#6E93E6" stroke-width="2.6"/>
+    <text x="${PL}" y="${H-6}" fill="#868FA0" font-size="11" font-family="Kanit, sans-serif">${esc(lab(x0))}</text>
+    <text x="${W-PR}" y="${H-6}" fill="#868FA0" font-size="11" font-family="Kanit, sans-serif" text-anchor="end">${esc(lab(x1))}</text></svg>`;
 }
 /* recent weigh-ins, each one tap away from a fix */
 function drawBWList(){
-  const box=document.getElementById("bw-list");if(!box)return;bwDateSync(false);
+  const box=document.getElementById("bw-list");if(!box)return;
   const all=live(D.weights).slice().sort((a,b)=>b.date.localeCompare(a.date));
   if(!all.length){box.innerHTML="";return;}
-  const show=S.bwAll?all:all.slice(0,7),u=unit();
-  box.innerHTML=`<div class="bw-rows"><div class="bw-rows-h"><span>Recent weigh-ins</span></div>
-    ${show.map(w=>`<button type="button" class="bw-row" data-bw="${esc(w.date)}"><span>${esc(niceDay(w.date))}</span><b>${(u==="lb"?w.weight_kg*2.20462:w.weight_kg).toFixed(1)} <small>${u}</small></b><i aria-hidden="true">\u203A</i></button>`).join("")}
-    ${all.length>7?`<button type="button" class="mini bw-more">${S.bwAll?"Show fewer":"Show all "+all.length}</button>`:""}</div>`;
+  const show=S.bwAll?all:all.slice(0,5),u=unit(),disp=kg=>u==="lb"?kg*2.20462:kg;
+  box.innerHTML=`<div class="bw-rows"><div class="bw-rows-h"><span>Recent</span>${all.length>5?`<button type="button" class="bw-more">${S.bwAll?"Show fewer":"See all "+all.length}</button>`:""}</div>
+    ${show.map((w,i)=>{const nx=all[all.indexOf(w)+1],d=nx?disp(w.weight_kg)-disp(nx.weight_kg):null;
+      return`<button type="button" class="bw-row" data-bw="${esc(w.date)}"><span>${esc(niceDay(w.date))}</span><b>${disp(w.weight_kg).toFixed(1)} <small>${u}</small></b><em>${d===null?"":(d>0.05?"+":d<-0.05?"\u2212":"")+Math.abs(d).toFixed(1)}</em><i aria-hidden="true">\u203A</i></button>`;}).join("")}</div>`;
   box.querySelectorAll("[data-bw]").forEach(b=>b.onclick=()=>openBWDetail(b.dataset.bw));
   const m=box.querySelector(".bw-more");if(m)m.onclick=()=>{S.bwAll=!S.bwAll;drawBWList();};
 }
@@ -6668,25 +6710,30 @@ document.getElementById("calib-sw").onclick=()=>{
   D.meta.use_measured=D.meta.use_measured===false;
   macros();
 };
-document.getElementById("bw-add").onclick=async()=>{
-  const d=v("bw-date")||todayKey(),raw=parseFloat(v("bw-val"));
-  if(!raw||raw<20||raw>700){setStatus("Enter a valid weight");return;}
-  const kg=unit()==="lb"?raw/2.20462:raw;
-  upsert(D.weights,w=>w.date===d,{date:d,weight_kg:kg});
-  await persistWeights();
-  setStatus("Weight logged for "+d);
-  document.getElementById("bw-val").value="";bwDateSync();
-  const wt=document.getElementById("wt");
-  if(!wt.value)wt.value=Math.round(raw);
-  macros();drawBW();drawBWList();syncNote();
-};
-/* picking a day that already has a weigh-in shows it, ready to fix */
-function bwDateSync(fill=true){
-  const d=v("bw-date")||todayKey(),kg=bwIndex()[d],btn=document.getElementById("bw-add"),inp=document.getElementById("bw-val");
-  btn.textContent=kg!=null?"Update":"Log";
-  if(fill&&kg!=null&&!inp.value)inp.value=(unit()==="lb"?kg*2.20462:kg).toFixed(1);
+/* + Log opens a small sheet; picking a day that already has a weigh-in shows it, ready to update */
+function openBWLog(){
+  const u=unit();prepSheet("Log weigh-in","Same time each day works best: mornings, after the bathroom, before food.","",false);
+  document.getElementById("sheet-extra").innerHTML=`
+    <div class="fp-grid"><div class="field"><label for="bwl-d">Date</label><input type="date" id="bwl-d" value="${todayKey()}" max="${todayKey()}"></div>
+    <div class="field"><label for="bwl-v">Weight (${u})</label><input type="number" id="bwl-v" inputmode="decimal" step="0.1"></div></div>
+    <div class="sheet-foot"><button class="btn sm" id="bwl-save">Log</button></div>`;
+  const $=id=>document.getElementById(id);
+  const sync=()=>{const kg=bwIndex()[$("bwl-d").value||todayKey()],last=bwArray().slice(-1)[0];
+    $("bwl-save").textContent=kg!=null?"Update":"Log";
+    $("bwl-v").value=kg!=null?(u==="lb"?kg*2.20462:kg).toFixed(1):"";
+    $("bwl-v").placeholder=last?last.y.toFixed(1):(u==="lb"?"160":"73");};
+  $("bwl-d").onchange=sync;sync();
+  $("bwl-save").onclick=async()=>{
+    const d=$("bwl-d").value||todayKey(),raw=parseFloat($("bwl-v").value);
+    if(!raw||raw<20||raw>700){setStatus("Enter a valid weight");return;}
+    upsert(D.weights,w=>w.date===d,{date:d,weight_kg:u==="lb"?raw/2.20462:raw});
+    await persistWeights();closeSheet();
+    const wt=document.getElementById("wt");if(!wt.value)wt.value=Math.round(raw);
+    macros();drawBW();drawBWList();syncNote();setStatus("Weigh-in saved for "+shortDate(d));
+  };
+  openS();focusSoon("bwl-v");
 }
-document.getElementById("bw-date").onchange=()=>{document.getElementById("bw-val").value="";bwDateSync();};
+document.getElementById("bw-log").onclick=openBWLog;
 
 function syncNote(){
   const n=live(D.sessions).length,st=live(D.sets).length,w=live(D.weights).length;
@@ -6704,7 +6751,6 @@ function syncNote(){
    BOOT
    ========================================================== */
 document.getElementById("date").value=S.date;
-document.getElementById("bw-date").value=S.date;
 document.getElementById("date").onchange=async e=>{const nv=e.target.value;
   await flushAutosave();S.date=nv;if(isWeek()&&nv)S.day=weekdayOf(nv);loadSession();render();};
 document.getElementById("save").onclick=saveSession;
