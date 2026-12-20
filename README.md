@@ -49,7 +49,7 @@ to turn on cloud backup and sign-in by email link. Left blank, the app is local 
 The extended catalog comes from [free-exercise-db](https://github.com/yuhonas/free-exercise-db)
 (public domain, Unlicense). Rebuild it with `python3 tools/build-catalog.py path/to/dist/exercises.json`.
 Exercise photos load from that repository and are cached on the phone after first view.
-Fonts: Barlow Condensed and IBM Plex, both under the SIL Open Font License.
+Fonts: Kanit, under the SIL Open Font License.
 
 - Food data: USDA National Nutrient Database for Standard Reference, Release 28 (public domain), built by `tools/build-foods.py`
 - Barcode and brand lookups: Open Food Facts (ODbL), fetched on the phone when you scan or search a brand

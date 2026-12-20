@@ -40,19 +40,19 @@
   width:min(92vw,420px);transform:translate3d(-50%,-140%,0);
   background:linear-gradient(135deg,#2b2410,#1d1a10);border:1px solid rgba(229,176,21,.55);
   border-radius:14px;padding:14px 16px 14px 58px;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.3);
-  color:var(--bone);font-family:"IBM Plex Sans",sans-serif;cursor:pointer}
+  color:var(--bone);font-family:"Kanit",sans-serif;cursor:pointer}
 .fx-pr.in{animation:fx-prin .55s var(--spring) forwards}
 .fx-pr.out{animation:fx-prout .3s ease-in forwards}
 @keyframes fx-prin{from{transform:translate3d(-50%,-140%,0)}to{transform:translate3d(-50%,0,0)}}
 @keyframes fx-prout{from{transform:translate3d(-50%,0,0);opacity:1}to{transform:translate3d(-50%,-140%,0);opacity:0}}
 .fx-pr .medal{position:absolute;left:14px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;
   background:radial-gradient(circle at 35% 30%,#ffe27a,#e5b015 55%,#a77b06);display:flex;align-items:center;
-  justify-content:center;color:#2b2410;font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:11px;
+  justify-content:center;color:#2b2410;font-family:"Kanit",monospace;font-weight:600;font-size:11px;
   animation:fx-medal 1.1s var(--spring) .15s both}
 @keyframes fx-medal{0%{transform:scale(0) rotate(-120deg)}100%{transform:scale(1) rotate(0)}}
-.fx-pr .k{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;color:var(--beat)}
+.fx-pr .k{display:block;font-family:"Kanit",monospace;font-size:11px;letter-spacing:.12em;color:var(--beat)}
 .fx-pr .n{display:block;font-size:15px;font-weight:500;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fx-pr .v{display:block;font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted);margin-top:2px}
+.fx-pr .v{display:block;font-family:"Kanit",monospace;font-size:13px;color:var(--muted);margin-top:2px}
 .fx-pr::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:linear-gradient(105deg,transparent 35%,rgba(255,236,170,.22) 50%,transparent 65%);
   background-size:250% 100%;animation:fx-shine 1.4s .35s ease-out both}

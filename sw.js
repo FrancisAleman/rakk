@@ -1,7 +1,7 @@
 /* Rakk service worker: makes the app open and run with no connection.
    Bump VERSION whenever any file in SHELL changes so phones pick up the update,
    and bump RAKK_BUILD in index.html to match (Settings shows that number). */
-const VERSION = "rakk-v24";
+const VERSION = "rakk-v25";
 const SHELL_CACHE = VERSION + "-shell";
 const IMG_CACHE = "rakk-photos";
 const SHELL = [
@@ -15,13 +15,11 @@ const SHELL = [
   "vendor/zxing/reader.js",
   "vendor/zxing/zxing_reader.wasm",
   "fonts/fonts.css",
-  "fonts/BarlowCondensed-500.woff2",
-  "fonts/BarlowCondensed-600.woff2",
-  "fonts/BarlowCondensed-700.woff2",
-  "fonts/IBMPlexMono-400.woff2",
-  "fonts/IBMPlexMono-500.woff2",
-  "fonts/IBMPlexMono-600.woff2",
-  "fonts/IBMPlexSans.woff2",
+  "fonts/Kanit-400.woff2",
+  "fonts/Kanit-500.woff2",
+  "fonts/Kanit-600.woff2",
+  "fonts/Kanit-700.woff2",
+  "fonts/KanitTab-600.woff2",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/apple-touch-icon.png"
