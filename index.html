@@ -930,6 +930,9 @@ body.timing{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .drop-add{display:block;margin:-2px 0 4px 32px;padding:6px 0;background:none;border:0;
   color:#E5B015;font-family:"IBM Plex Sans",sans-serif;font-size:13px;font-weight:600;cursor:pointer}
 .drop-add:active{opacity:.6}
+.set-adds{display:flex;gap:22px;margin:4px 0 2px 32px}
+.set-adds .drop-add{margin:0;padding:8px 0}
+.set-adds .add-set{color:var(--bone)}
 .set-note-label{display:block;margin-top:18px;font-size:12px;color:var(--muted)}
 .set-note-in{margin-top:6px;min-height:72px}
 .hk-w{color:#7FA7E6}.hk-d{color:#E5B015}.hk-f{color:#E0857D}
@@ -965,6 +968,10 @@ body.timing{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .coach b{font-weight:600}
 .coach p{font-size:14px;color:#D9CFA8;margin-top:6px;line-height:1.5}
 .nudge.stall{border-color:#4A2B27;background:#1F1614}
+.nudge{position:relative;padding-right:40px}
+.nudge .nudge-x{position:absolute;top:4px;right:4px;width:34px;height:34px;display:grid;place-items:center;margin:0;padding:0;
+  background:none;border:0;color:#B9AE86;font-family:"IBM Plex Sans",sans-serif;font-size:22px;font-weight:400;line-height:1;cursor:pointer;border-radius:6px}
+.nudge .nudge-x:active{background:rgba(255,255,255,.08)}
 
 /* ---------- heart rate ---------- */
 .hr-chart{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:6px 4px}
@@ -1007,6 +1014,13 @@ code{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--bone)}
 .fu-n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cs-note{margin-top:12px;font-size:14px}
 .ms-tab{margin-top:12px;border-top:1px solid var(--line)}
+.bw-rows{margin-top:14px;border-top:1px solid var(--line)}
+.bw-rows-h{display:flex;justify-content:space-between;padding:10px 0 4px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.bw-row{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:baseline;width:100%;padding:11px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--bone);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.bw-row b{font-family:"IBM Plex Mono",monospace;font-weight:500}.bw-row small{color:var(--muted);font-size:11px}
+.bw-row i{font-style:normal;font-size:12px;color:var(--beat)}
+.bw-row:active{background:rgba(255,255,255,.04)}
+.bw-more{margin-top:10px}
 .ms-r{display:grid;grid-template-columns:1.3fr .9fr .8fr .8fr;gap:8px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
 .ms-r>span:first-child{color:var(--bone)}
 .ms-r b{font-family:"IBM Plex Mono",monospace;font-weight:500;color:var(--bone);text-align:right}
@@ -1302,6 +1316,7 @@ var RakkSplash=(function(){
     </div>
     <div class="chart-box" id="bw-chart"></div>
     <div class="readout" id="bw-stats"></div>
+    <div id="bw-list"></div>
 
     <h3 style="font-size:24px;margin-top:34px">Measurements</h3>
     <p class="lede">Measure once a month, same time of day, relaxed, tape snug but not tight. Waist against arms and legs is the simple tell for muscle versus fat.</p>
@@ -3386,6 +3401,7 @@ async function saveSession(silent){
   Object.keys(S.cur).forEach(exKey=>{
     S.cur[exKey].forEach((st,i)=>{
       if(st.w===""&&st.r===""&&!st.done&&!st.k&&!st.note&&!st.rir&&!st.rl&&!st.rr)return;
+      if(st.add&&!st.done&&st.r===""&&!st.note)return;   /* an added set with only its copied weight isn't a set yet */
       const num=v=>v===""||v==null||isNaN(Number(v))?null:Number(v);
       const lim=(v,hi)=>{const n=num(v);return n==null?null:Math.min(hi,Math.max(0,n));};
       const row={id:uid(),session_id:sess.id,exercise_key:exKey,set_index:i,
@@ -3591,7 +3607,7 @@ function exerciseEl(sl,i){
   const id=exFor(sl),ex=LIB[id];
   const grp=groupInfo(sl),lr=sidesOn(id);
   /* drop sets added with "+ Drop set" sit on top of the planned sets */
-  let nSets=effSets(sl)+(S.cur[id]||[]).filter(x=>x.k==="d").length;
+  let nSets=effSets(sl)+(S.cur[id]||[]).filter(x=>x.k==="d"||x.add).length;
   (S.cur[id]||[]).forEach((x,k)=>{if(x.w||x.r||x.done||x.note)nSets=Math.max(nSets,k+1);});
   if(!S.cur[id])S.cur[id]=Array.from({length:nSets},blankSet);
   while(S.cur[id].length<nSets)S.cur[id].push(blankSet());
@@ -3697,6 +3713,7 @@ function exerciseEl(sl,i){
   }
 
   const wrap=document.createElement("div");wrap.className="sets";
+  let paintDrop=()=>{};
   S.cur[id].slice(0,nSets).forEach((st,j)=>{
     const prev=last&&last.rows[j]&&last.rows[j].w?last.rows[j]:null;
     const num=S.cur[id].slice(0,j+1).filter(x=>x.k!=="d").length;
@@ -3757,14 +3774,16 @@ function exerciseEl(sl,i){
     beat(row,st,prev);checkPR(id,st,row);wrap.appendChild(row);
     if(st.note){const n=document.createElement("div");n.className="set-note";n.textContent=st.note;
       n.onclick=()=>openSetSheet(id,j,sl);wrap.appendChild(n);}
-    /* offered on the last set of a chain, so drops can stack: 100, 75, 55 */
-    const nextSet=S.cur[id][j+1];
-    const drop=document.createElement("button");drop.type="button";drop.className="drop-add";
-    drop.textContent="+ Drop set";drop.setAttribute("aria-label","Add a drop set after set "+num);
-    drop.onclick=()=>addDrop(id,j);
-    const paintDrop=()=>{drop.style.display=st.done&&!isWarm(st)&&!(nextSet&&nextSet.k==="d")?"":"none";};
-    paintDrop();wrap.appendChild(drop);
   });
+  /* adding sets lives at the bottom of the exercise: a new set always lands last,
+     a drop set goes right after the last finished set so drops can stack: 100, 75, 55 */
+  const adds=document.createElement("div");adds.className="set-adds";
+  adds.innerHTML=`<button type="button" class="drop-add add-set" aria-label="Add a set to ${esc(ex.n)}">+ Add set</button><button type="button" class="drop-add add-drop" aria-label="Add a drop set to ${esc(ex.n)}">+ Drop set</button>`;
+  adds.querySelector(".add-set").onclick=()=>addSet(id);
+  const dropB=adds.querySelector(".add-drop");dropB.onclick=()=>{const k=lastDoneSet(id);if(k>=0)addDrop(id,k);};
+  paintDrop=()=>{const k=lastDoneSet(id),nx=k>=0?S.cur[id][k+1]:null;
+    dropB.style.display=k>=0&&!(nx&&nx.k==="d"&&!nx.done)?"":"none";};
+  paintDrop();wrap.appendChild(adds);
   el.appendChild(wrap);
 
   if(usesBar(id)){
@@ -3817,7 +3836,7 @@ function openSetSheet(id,j,sl){
       <div class="oc">${KIND_HELP[k]}</div></button>`).join("")}</div>
     <label class="set-note-label" for="set-note-in">Note for this set</label>
     <textarea class="session-note set-note-in" id="set-note-in" placeholder="e.g. paused reps, left knee felt off, belt on">${esc(st.note||"")}</textarea>
-    <div class="sheet-foot">${st.k==="d"?'<button class="btn ghost sm" id="set-rm">Remove drop set</button>':""}<button class="btn sm" id="set-done">Done</button></div>`;
+    <div class="sheet-foot">${st.k==="d"||st.add?`<button class="btn ghost sm" id="set-rm">${st.k==="d"?"Remove drop set":"Remove set"}</button>`:""}<button class="btn sm" id="set-done">Done</button></div>`;
   box.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
     st.k=b.dataset.k;box.querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",x===b));
     ensureSessionStarted();scheduleAutosave();render();tally();});
@@ -3840,6 +3859,17 @@ function addDrop(id,j){
   if(T.id)stopTimer();
   ensureSessionStarted();scheduleAutosave();render();tally();
   showToast(nw?`Drop set: ${nw} ${unit()}. Strip the weight and go, no rest`:"Drop set added. Strip the weight and go, no rest");
+}
+function lastDoneSet(id){
+  const set=S.cur[id]||[];for(let k=set.length-1;k>=0;k--)if(set[k].done&&!isWarm(set[k]))return k;return-1;
+}
+/* an extra working set always goes at the bottom, with the last weight filled in */
+function addSet(id){
+  const set=S.cur[id]=S.cur[id]||[];
+  const prev=[...set].reverse().find(x=>x.w!==""&&!isWarm(x)&&x.k!=="d")||[...set].reverse().find(x=>x.w!=="");
+  set.push(Object.assign(blankSet(),{add:true,w:prev?prev.w:""}));
+  ensureSessionStarted();scheduleAutosave();render();tally();
+  setStatus("Set "+set.length+" added");
 }
 function removeSet(id,j){
   const set=S.cur[id];if(!set||!set[j])return;
@@ -3952,6 +3982,7 @@ function stallFor(id,beforeDate){
   return{last:pts[pts.length-1],prior};
 }
 function stallNudge(sl,id){
+  if(nudgeHidden(id))return null;
   const st=stallFor(id,S.date);if(!st||!st.last.top)return null;
   const reset=roundTo(st.last.top*0.9);if(!reset)return null;
   const el=document.createElement("div");el.className="nudge stall";
@@ -3959,7 +3990,7 @@ function stallNudge(sl,id){
   el.querySelector("button").onclick=()=>{
     S.cur[id]=S.cur[id].map(x=>Object.assign({},x,{w:isWarm(x)?x.w:String(reset),done:false}));
     render();setStatus("Loaded "+reset+" "+unit()+", not yet saved");};
-  return el;
+  return nudgeClose(el,id);
 }
 function addDays(key,n){const d=dParse(key);d.setDate(d.getDate()+n);return dKey(d);}
 function deloadOn(day){const m=D.meta,d=day||S.date;return!!(m.deload_until&&m.deload_from<=d&&d<=m.deload_until);}
@@ -4127,6 +4158,7 @@ function progressionNudge(sl,id,last){
   const grind=rirs.length&&Math.min(...rirs)<Math.max(0,sl.rir-1);
   if(!allTop&&!easy)return null;
   const el=document.createElement("div");el.className="nudge";
+  if(nudgeHidden(id))return null;
   if(allTop&&grind){
     el.innerHTML=`<span>You hit <b>${top}</b> on every set, but at RIR ${Math.min(...rirs)} against a target of ${sl.rir}. Repeat <b>${w} ${unit()}</b> once more before going up.</span>`;
     return el;
@@ -4140,7 +4172,16 @@ function progressionNudge(sl,id,last){
   el.querySelector("button").onclick=()=>{
     S.cur[id]=S.cur[id].map(s=>Object.assign({},s,{w:isWarm(s)?s.w:String(next),done:false}));
     render();setStatus("Loaded "+next+" "+unit()+", not yet saved");};
-  return el;
+  return nudgeClose(el,id);
+}
+/* the tip boxes above the sets can be closed for this workout */
+function nudgeHidden(id){return!!(D.meta.nudge_hide&&D.meta.nudge_hide[id]===S.date);}
+function nudgeClose(el,id){
+  const x=document.createElement("button");x.type="button";x.className="nudge-x";x.setAttribute("aria-label","Close this tip");x.textContent="\u00d7";
+  x.onclick=()=>{const h=D.meta.nudge_hide=D.meta.nudge_hide||{};
+    Object.keys(h).forEach(k=>{if(h[k]<addDays(todayKey(),-30))delete h[k];});
+    h[id]=S.date;D.meta.updated_at=now();persistConfig();el.remove();};
+  el.appendChild(x);return el;
 }
 
 function photosHTML(id){
@@ -4527,7 +4568,7 @@ function requestNotifyPermission(){
    Only works from the home-screen app (iOS 16.4+) with notifications allowed.
    While Rakk is on screen near the end, the push is cancelled so the beep
    alone marks it; leaving the app schedules it again. */
-const RAKK_BUILD=22;
+const RAKK_BUILD=23;
 const PUSH_URL="https://hmbqsfjmelpdzyiwmful.supabase.co/functions/v1/rest-alert";
 const RP={reg:null,key:null,sub:null,set:false};
 function b64uBytes(str){const b=atob(str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4));
@@ -5777,7 +5818,7 @@ function setView(name){
     b.setAttribute("aria-current",b.dataset.view===name?"true":"false"));
   if(window.RakkFX)RakkFX.view(name,document.getElementById("view-"+name));
   if(name==="calendar")renderCalendar();
-  if(name==="progress"){drawYear();drawLift();drawBW();drawMeasure();drawCardio();}
+  if(name==="progress"){drawYear();drawLift();drawBW();drawBWList();drawMeasure();drawCardio();}
   if(name==="fuel")renderFood();
   window.scrollTo({top:0,behavior:"instant"});
 }
@@ -6554,6 +6595,38 @@ function drawBW(){
     <div class="stat"><b>${(lastP.y-first.y>=0?"+":"")+(lastP.y-first.y).toFixed(1)}</b><span>Since ${shortDate(first.date)}</span></div>
     <div class="stat"><b>${pts.length}</b><span>Weigh-ins</span></div>`;
 }
+/* recent weigh-ins, each one tap away from a fix */
+function drawBWList(){
+  const box=document.getElementById("bw-list");if(!box)return;bwDateSync(false);
+  const all=live(D.weights).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  if(!all.length){box.innerHTML="";return;}
+  const show=S.bwAll?all:all.slice(0,7),u=unit();
+  box.innerHTML=`<div class="bw-rows"><div class="bw-rows-h"><span>Recent weigh-ins</span><span>Tap one to fix it</span></div>
+    ${show.map(w=>`<button type="button" class="bw-row" data-bw="${esc(w.date)}"><span>${esc(niceDay(w.date))}</span><b>${(u==="lb"?w.weight_kg*2.20462:w.weight_kg).toFixed(1)} <small>${u}</small></b><i aria-hidden="true">Edit</i></button>`).join("")}
+    ${all.length>7?`<button type="button" class="mini bw-more">${S.bwAll?"Show fewer":"Show all "+all.length}</button>`:""}</div>`;
+  box.querySelectorAll("[data-bw]").forEach(b=>b.onclick=()=>openBWEdit(b.dataset.bw));
+  const m=box.querySelector(".bw-more");if(m)m.onclick=()=>{S.bwAll=!S.bwAll;drawBWList();};
+}
+function openBWEdit(date){
+  const row=live(D.weights).find(w=>w.date===date);if(!row)return;
+  const u=unit(),val=(u==="lb"?row.weight_kg*2.20462:row.weight_kg).toFixed(1);
+  prepSheet("Edit weigh-in",niceDay(date),"",false);
+  document.getElementById("sheet-extra").innerHTML=`
+    <div class="fp-grid"><div class="field"><label for="bwe-d">Date</label><input type="date" id="bwe-d" value="${esc(date)}"></div>
+    <div class="field"><label for="bwe-v">Weight (${u})</label><input type="number" id="bwe-v" inputmode="decimal" step="0.1" value="${val}"></div></div>
+    <div class="sheet-foot"><button class="btn sm" id="bwe-save">Save</button><button class="btn sm ghost danger-t" id="bwe-del">Delete</button></div>`;
+  const done=async msg=>{await persistWeights();closeSheet();macros();drawBW();drawBWList();syncNote();setStatus(msg);};
+  document.getElementById("bwe-save").onclick=()=>{
+    const raw=parseFloat(document.getElementById("bwe-v").value),nd=document.getElementById("bwe-d").value||date;
+    if(!raw||raw<20||raw>700){setStatus("Enter a valid weight");return;}
+    const kg=u==="lb"?raw/2.20462:raw;
+    if(nd!==date)tombstone(D.weights,w=>w.date===date);
+    upsert(D.weights,w=>w.date===nd,{date:nd,weight_kg:kg});
+    done("Weigh-in for "+shortDate(nd)+" changed to "+raw+" "+u);
+  };
+  document.getElementById("bwe-del").onclick=()=>{tombstone(D.weights,w=>w.date===date);done("Weigh-in for "+shortDate(date)+" deleted");};
+  openS();focusSoon("bwe-v");
+}
 
 /* bodyweight entry writes a normalised row */
 document.getElementById("intake").oninput=e=>{
@@ -6574,11 +6647,18 @@ document.getElementById("bw-add").onclick=async()=>{
   upsert(D.weights,w=>w.date===d,{date:d,weight_kg:kg});
   await persistWeights();
   setStatus("Weight logged for "+d);
-  document.getElementById("bw-val").value="";
+  document.getElementById("bw-val").value="";bwDateSync();
   const wt=document.getElementById("wt");
   if(!wt.value)wt.value=Math.round(raw);
-  macros();drawBW();syncNote();
+  macros();drawBW();drawBWList();syncNote();
 };
+/* picking a day that already has a weigh-in shows it, ready to fix */
+function bwDateSync(fill=true){
+  const d=v("bw-date")||todayKey(),kg=bwIndex()[d],btn=document.getElementById("bw-add"),inp=document.getElementById("bw-val");
+  btn.textContent=kg!=null?"Update":"Log";
+  if(fill&&kg!=null&&!inp.value)inp.value=(unit()==="lb"?kg*2.20462:kg).toFixed(1);
+}
+document.getElementById("bw-date").onchange=()=>{document.getElementById("bw-val").value="";bwDateSync();};
 
 function syncNote(){
   const n=live(D.sessions).length,st=live(D.sets).length,w=live(D.weights).length;
