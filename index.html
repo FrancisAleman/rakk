@@ -1018,7 +1018,12 @@ code{font-family:"Kanit",sans-serif;font-size:12px;color:var(--bone)}
 .bw-rows-h{display:flex;justify-content:space-between;padding:10px 0 4px;font-family:"Kanit",sans-serif;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .bw-row{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:baseline;width:100%;padding:11px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--bone);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .bw-row b{font-family:"Kanit",sans-serif;font-weight:500}.bw-row small{color:var(--muted);font-size:11px}
-.bw-row i{font-style:normal;font-size:12px;color:var(--beat)}
+.bw-row i{font-style:normal;font-size:20px;line-height:1;color:var(--dim)}
+.bwd-big{font-family:"Kanit Display",sans-serif;font-weight:600;font-size:48px;line-height:1;margin:4px 0 16px;color:var(--bone)}
+.bwd-big small{font-family:"Kanit",sans-serif;font-size:16px;font-weight:400;color:var(--muted);margin-left:6px}
+.bwd-rows{border-top:1px solid var(--line)}
+.bwd-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.bwd-row span{color:var(--muted)}.bwd-row b{font-weight:500;color:var(--bone);text-align:right}
 .bw-row:active{background:rgba(255,255,255,.04)}
 .bw-more{margin-top:10px}
 .ms-r{display:grid;grid-template-columns:1.3fr .9fr .8fr .8fr;gap:8px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -4568,7 +4573,7 @@ function requestNotifyPermission(){
    Only works from the home-screen app (iOS 16.4+) with notifications allowed.
    While Rakk is on screen near the end, the push is cancelled so the beep
    alone marks it; leaving the app schedules it again. */
-const RAKK_BUILD=24;
+const RAKK_BUILD=25;
 const PUSH_URL="https://hmbqsfjmelpdzyiwmful.supabase.co/functions/v1/rest-alert";
 const RP={reg:null,key:null,sub:null,set:false};
 function b64uBytes(str){const b=atob(str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4));
@@ -6601,11 +6606,33 @@ function drawBWList(){
   const all=live(D.weights).slice().sort((a,b)=>b.date.localeCompare(a.date));
   if(!all.length){box.innerHTML="";return;}
   const show=S.bwAll?all:all.slice(0,7),u=unit();
-  box.innerHTML=`<div class="bw-rows"><div class="bw-rows-h"><span>Recent weigh-ins</span><span>Tap one to fix it</span></div>
-    ${show.map(w=>`<button type="button" class="bw-row" data-bw="${esc(w.date)}"><span>${esc(niceDay(w.date))}</span><b>${(u==="lb"?w.weight_kg*2.20462:w.weight_kg).toFixed(1)} <small>${u}</small></b><i aria-hidden="true">Edit</i></button>`).join("")}
+  box.innerHTML=`<div class="bw-rows"><div class="bw-rows-h"><span>Recent weigh-ins</span></div>
+    ${show.map(w=>`<button type="button" class="bw-row" data-bw="${esc(w.date)}"><span>${esc(niceDay(w.date))}</span><b>${(u==="lb"?w.weight_kg*2.20462:w.weight_kg).toFixed(1)} <small>${u}</small></b><i aria-hidden="true">\u203A</i></button>`).join("")}
     ${all.length>7?`<button type="button" class="mini bw-more">${S.bwAll?"Show fewer":"Show all "+all.length}</button>`:""}</div>`;
-  box.querySelectorAll("[data-bw]").forEach(b=>b.onclick=()=>openBWEdit(b.dataset.bw));
+  box.querySelectorAll("[data-bw]").forEach(b=>b.onclick=()=>openBWDetail(b.dataset.bw));
   const m=box.querySelector(".bw-more");if(m)m.onclick=()=>{S.bwAll=!S.bwAll;drawBWList();};
+}
+/* one weigh-in: when it was logged and how it sits against the days around it, with Edit inside */
+function openBWDetail(date){
+  const row=live(D.weights).find(w=>w.date===date);if(!row)return;
+  const u=unit(),disp=kg=>u==="lb"?kg*2.20462:kg,val=disp(row.weight_kg);
+  const when=iso=>{const d=new Date(iso);return isNaN(d)?null:d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+" at "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});};
+  const logged=row.created_at&&when(row.created_at),edited=row.updated_at&&row.created_at&&(new Date(row.updated_at)-new Date(row.created_at))>60000?when(row.updated_at):null;
+  const all=live(D.weights).slice().sort((a,b)=>a.date.localeCompare(b.date)),i=all.findIndex(w=>w.date===date),prev=i>0?all[i-1]:null;
+  const win=all.filter(w=>w.date<=date&&w.date>addDays(date,-7)),avg=win.reduce((s,w)=>s+disp(w.weight_kg),0)/win.length;
+  const sign=x=>(x>0?"+":x<0?"\u2212":"")+Math.abs(x).toFixed(1);
+  const rows=[["Logged",logged||"Time wasn't recorded for this one"]];
+  if(edited)rows.push(["Last changed",edited]);
+  if(prev)rows.push(["Change from "+shortDate(prev.date),sign(val-disp(prev.weight_kg))+" "+u]);
+  if(win.length>1)rows.push(["7-day average",avg.toFixed(1)+" "+u]);
+  prepSheet(niceDay(date),"Weigh-in","",false);
+  document.getElementById("sheet-extra").innerHTML=`
+    <div class="bwd-big">${val.toFixed(1)}<small>${u}</small></div>
+    <div class="bwd-rows">${rows.map(([k,v])=>`<div class="bwd-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>
+    <div class="sheet-foot"><button class="btn sm" id="bwd-edit">Edit</button><button class="btn sm ghost" id="bwd-close">Close</button></div>`;
+  document.getElementById("bwd-edit").onclick=()=>openBWEdit(date);
+  document.getElementById("bwd-close").onclick=closeSheet;
+  openS();
 }
 function openBWEdit(date){
   const row=live(D.weights).find(w=>w.date===date);if(!row)return;
@@ -6621,7 +6648,8 @@ function openBWEdit(date){
     if(!raw||raw<20||raw>700){setStatus("Enter a valid weight");return;}
     const kg=u==="lb"?raw/2.20462:raw;
     if(nd!==date)tombstone(D.weights,w=>w.date===date);
-    upsert(D.weights,w=>w.date===nd,{date:nd,weight_kg:kg});
+    const r=upsert(D.weights,w=>w.date===nd,{date:nd,weight_kg:kg});
+    if(nd!==date&&row.created_at&&r.created_at>row.created_at)r.created_at=row.created_at;
     done("Weigh-in for "+shortDate(nd)+" changed to "+raw+" "+u);
   };
   document.getElementById("bwe-del").onclick=()=>{tombstone(D.weights,w=>w.date===date);done("Weigh-in for "+shortDate(date)+" deleted");};
