@@ -31,7 +31,8 @@ Settings, tap **Import**, and choose the file or paste it.
 - Apple Watch heart rate and calories through an iOS Shortcut
 - Calorie and macro targets that calibrate from your weigh-ins and your food log
 - Keeps the screen awake during a session (recent iOS)
-- Effects (`fx.js`, `fx.css`): plates drop onto the bar as you tick sets, a burst and banner on a new record, a rest timer ring, a finish celebration, screen slides, springy sheets you can swipe down, a glowing weekly streak, and light vibration taps on iOS 18. Settings, App has an Effects switch (plays even with Reduce Motion on) and a Vibration switch
+- Session bar (`sessbar.js`): a picture at the top of the workout that changes with every finished set. Five to pick from in Settings: a kettlebell pile, a boulder, dominoes, a wall and a sweaty shirt
+- Effects (`fx.js`, `fx.css`): a burst and banner on a new record, a rest timer ring, a finish celebration, screen slides, springy sheets you can swipe down, a glowing weekly streak, and light vibration taps on iOS 18. Settings, App has an Effects switch (plays even with Reduce Motion on) and a Vibration switch
 - Backups as a file you can save to iCloud Drive or Files, with a reminder when the last one is a week old
 
 ## Hosting

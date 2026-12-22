@@ -92,24 +92,12 @@ function replay(el,cls,ms){
 }
 FX.replay=replay;
 
-/* ---------- 1. set check + plates on the bar ---------- */
+/* ---------- 1. set check ---------- */
 FX.check=(btn)=>{
   FX.tap("light");
   if(!FX.on())return;
   replay(btn,"fx-pop",600);
   FX.burstFrom(btn,{n:10,colors:["#2fae74","#7be0ae","#ecebe6"],dist:46});
-};
-/* called by paintLoad with which plates were lit before the repaint */
-FX.plates=(host,was)=>{
-  if(!FX.on()||!host||!was||was.length!==host.children.length)return;
-  let k=0;
-  [...host.children].forEach((p,i)=>{
-    if(p.classList.contains("on")&&!was[i]){
-      p.style.animationDelay=(k++*60)+"ms";p.classList.add("fx-drop");
-      setTimeout(()=>{p.classList.remove("fx-drop");p.style.animationDelay="";},800);
-    }
-  });
-  if(k)setTimeout(()=>replay(document.getElementById("load"),"fx-clank",400),300);
 };
 
 /* ---------- 2. PR burst ---------- */

@@ -248,18 +248,6 @@ h2,h3,h4{font-family:"Kanit Display",sans-serif;font-weight:600}
 .sb-save.pending{color:#B08A2E}
 
 /* ---------- session bar ---------- */
-.sessbar{display:flex;align-items:center;gap:13px;background:var(--surface);
-  border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px;margin-bottom:18px}
-.sessbar.live{border-color:#4A4118;background:#1B1A12}
-.sb-left{flex:1;min-width:0;display:flex;align-items:center;gap:13px}
-.sb-clock{font-family:"Kanit Tab","Kanit Display",sans-serif;font-weight:600;font-size:34px;
-  line-height:1;font-variant-numeric:tabular-nums;color:#4E5665;letter-spacing:.01em}
-.sessbar.live .sb-clock{color:var(--beat)}
-.sb-meta{min-width:0}
-.sb-meta b{display:block;font-family:"Kanit Display",sans-serif;font-weight:600;
-  font-size:16px;}
-.sb-meta span{font-family:"Kanit",sans-serif;font-size:10px;color:var(--dim);
-  display:block;margin-top:2px}
 
 /* ---------- remove / restore ---------- */
 .mini.danger{color:#C98078;border-color:#4A2B27}
@@ -612,30 +600,27 @@ h2,h3,h4{font-weight:600}
 .status{font-family:"Kanit",sans-serif;font-size:12px;color:var(--dim)}
 .chip{font-family:"Kanit",sans-serif;font-size:12px;border-radius:var(--radius)}
 
-/* session bar */
-.sessbar{display:block;background:var(--surface);border:1px solid var(--line);
-  border-radius:var(--card);padding:16px;margin-bottom:8px}
-.sessbar.live{background:var(--surface);border-color:var(--line-2)}
-.sb-top{display:flex;align-items:center;gap:12px}
-.sb-clock{font-family:"Kanit Tab","Kanit",sans-serif;font-weight:600;font-size:28px;color:var(--dim);min-width:84px}
+/* session bar: edge to edge, and pinned under the status bar while a workout runs */
+.sessbar{display:block;background:#121418;margin:12px -16px 0;padding:0;border:0;border-radius:0}
+.sessbar.live{position:sticky;top:env(safe-area-inset-top);z-index:20;box-shadow:0 1px 0 var(--line)}
+/* typing needs the room: the bar lets go of the top until the keyboard closes */
+#view-train:has(input:focus,textarea:focus) .sessbar.live{position:static}
+.sb-top{display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:44px}
+.sb-top b{flex:1;min-width:0;font-family:"Kanit",sans-serif;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-clock{font-family:"Kanit Tab","Kanit",sans-serif;font-weight:600;font-size:20px;color:var(--dim);min-width:0}
 .sessbar.live .sb-clock{color:var(--bone)}
-.sb-meta{flex:1}
-.sb-meta b{font-family:"Kanit",sans-serif;font-weight:500;font-size:14px}
-.sb-meta span{font-family:"Kanit",sans-serif;font-size:12px;color:var(--dim);margin-top:2px}
-.load{position:relative;height:28px;margin:16px 0 8px;display:flex;align-items:center}
-.load .sleeve{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;
-  background:linear-gradient(#5a5f68,#3b3f46)}
-.load-plates{position:relative;display:flex;align-items:center;gap:2px;padding-left:4px;flex-wrap:nowrap;overflow:hidden}
-.lp{width:5px;border-radius:2px;background:transparent;box-shadow:inset 0 0 0 1px rgba(233,231,225,.14);
-  transition:background-color .3s var(--ease),box-shadow .3s var(--ease)}
-.lp.on{background:var(--c);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.25)}
-.sb-foot{display:flex;align-items:center;gap:8px;font-family:"Kanit",sans-serif;font-size:12px;color:var(--dim);flex-wrap:wrap}
+.sb-art{max-width:480px;margin:0 auto}
+.sb-art canvas,.sb-thumb canvas{display:block;width:100%;height:auto}
+.sb-pick{display:flex;align-items:center;gap:14px;padding:10px}
+.sb-pick>span:last-child{flex:1;min-width:0}
+.sb-pick .on{font-size:16px}
+.sb-thumb{width:132px;flex:none;border-radius:8px;overflow:hidden;background:#121418;min-height:43px}
+.sb-foot{display:flex;align-items:center;gap:0 8px;font-family:"Kanit",sans-serif;font-size:12px;color:var(--dim);flex-wrap:wrap;padding:10px 0 4px}
+.sb-foot span:not(:first-child):not(:empty)::before{content:"\00b7";margin-right:8px;color:var(--dim)}
 #load-count{font-family:"Kanit",sans-serif;font-variant-numeric:tabular-nums;color:var(--muted)}
-.sb-dot{width:3px;height:3px;border-radius:50%;background:var(--dim)}
 .sb-save,.sb-sync{font-family:"Kanit",sans-serif;font-size:12px;color:var(--dim)}
 .sb-save.saved,.sb-save.pending,.sb-sync.ok,.sb-sync.pending{color:var(--dim)}
 .sb-sync.error{color:#c9a24a}
-.sb-sync:not(:empty)::before{content:"\00b7";margin-right:8px;color:var(--dim)}
 
 /* exercises */
 .exercise{padding:24px 0}
@@ -869,7 +854,6 @@ body.timing{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 
 .swap-btn.changed{border-color:var(--line-2);color:var(--bone)}
 .set-idx,.unit-hint{line-height:1;align-self:center}
-.sessbar{margin-top:12px}
 .sum-grid{grid-template-columns:repeat(2,1fr)}
 @media (min-width:520px){.sum-grid{grid-template-columns:repeat(4,1fr)}}
 @media (min-width:900px){.wrap{max-width:820px;padding-left:148px;padding-right:32px}}
@@ -1221,7 +1205,6 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 button,input,select,textarea{font-family:inherit}
 /* iOS zooms the page into any field under 16px */
 .set-row input,.field input,.field select,.chart-head select,.fs-q,textarea,#sheet-extra input,#sheet-extra select{font-size:16px}
-.sb-foot:not(:has(.sb-save:not(:empty),.sb-sync:not(:empty))) .sb-dot{display:none}
 .bk-bar{display:flex;align-items:center;gap:8px;margin-top:12px;padding:8px 8px 8px 16px;background:var(--surface);
   border:1px solid var(--line);border-radius:var(--radius)}
 .bk-bar span{flex:1;min-width:0;font-size:12px;color:var(--muted);line-height:1.35}
@@ -1318,14 +1301,14 @@ var RakkSplash=(function(){
 
   <div class="sessbar" id="sessbar">
     <div class="sb-top">
+      <b id="sb-title"></b>
       <div class="sb-clock" id="sb-clock">0:00</div>
-      <div class="sb-meta"><b id="sb-title">Not started</b><span id="sb-sub">The clock runs until you hit Finish</span></div>
       <button class="btn sm ghost" id="sb-start">Start</button>
     </div>
-    <div class="load" id="load" aria-hidden="true"><i class="sleeve"></i><div class="load-plates" id="load-plates"></div></div>
-    <div class="sb-foot"><span id="load-count">0 of 0 sets</span><span class="sb-dot"></span>
-      <span class="sb-save" id="sb-save"></span><span class="sb-sync" id="sb-sync"></span></div>
+    <div class="sb-art" id="sb-art" aria-hidden="true"></div>
   </div>
+  <div class="sb-foot"><span id="load-count">0 of 0 sets</span><span id="sb-sub"></span>
+    <span class="sb-save" id="sb-save"></span><span class="sb-sync" id="sb-sync"></span></div>
 
   <div id="backup-nag"></div>
   <div id="week-head"></div>
@@ -1546,6 +1529,7 @@ var RakkSplash=(function(){
 </div>
 
 <script src="fx.js"></script>
+<script src="sessbar.js"></script>
 <script>
 /* ==========================================================
    CLOUD SYNC CONFIG
@@ -3831,7 +3815,7 @@ function exerciseEl(sl,i){
     const wIn=row.querySelector(".f-w"),qIn=row.querySelector(".f-q"),btn=row.querySelector(".done");
     const clampIn=(inp,hi)=>{const n=parseFloat(inp.value);
       if(!isNaN(n)&&(n<0||n>hi)){inp.value=String(Math.min(hi,Math.max(0,n)));}return inp.value;};
-    const touched=()=>{ensureSessionStarted();beat(row,st,prev);checkPR(id,st,row);tally();scheduleAutosave();};
+    const touched=()=>{ensureSessionStarted();beat(row,st,prev);checkPR(id,st,row);tally();if(st.done)paintLoad();scheduleAutosave();};
     wIn.oninput=()=>{st.w=clampIn(wIn,2000);drawStrips();touched();
       if(wu.style.display!=="none")renderWarmup(wu,id,S.cur[id]);};
     if(lr){
@@ -3866,6 +3850,8 @@ function exerciseEl(sl,i){
     btn.onclick=()=>{st.done=!st.done;btn.setAttribute("aria-pressed",st.done);
       if(st.done&&prev&&blank()){fillPrev();beat(row,st,prev);tally();}
       ensureSessionStarted();
+      /* finished typing: close the keyboard so the bar is back on screen to react */
+      if(st.done&&editingNow())document.activeElement.blur();
       paintLoad();paintDrop();
       if(st.done){if(window.RakkFX)RakkFX.check(btn);checkPR(id,st,row,true);afterSetDone(sl,id,j,nSets);}
       scheduleAutosave();};
@@ -4554,25 +4540,33 @@ function askFinishStale(k,last){
   openS();
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D.profile)closeStaleSessions();});
-const LOAD_ORDER=["var(--p25)","var(--p45)","var(--p35)","var(--p10)","var(--p5)","var(--p2)"];
-function paintLoad(){
-  const host=document.getElementById("load-plates");if(!host)return;
-  let done=0,total=0,html="";
-  slotsFor(S.day).forEach((sl,i)=>{
-    const id=exFor(sl),n=effSets(sl),sets=(S.cur[id]||[]).filter(x=>x.k!=="d").slice(0,n);
-    const c=LOAD_ORDER[i%LOAD_ORDER.length];
-    /* plates step down in height like a real load: big plates on first */
-    const h=Math.max(9,22-i*2);
-    for(let k=0;k<n;k++){
-      const on=!!(sets[k]&&sets[k].done);total++;if(on)done++;
-      html+=`<i class="lp${on?" on":""}" style="--c:${c};height:${h}px"></i>`;
+/* the picture that changes with every finished set (sessbar.js). Drop sets ride
+   along with the set they come off, so they don't count; added sets do. */
+const barStyle=()=>window.RakkBar?RakkBar.find(D.meta.session_bar).id:"";
+let sessArt=null;
+function barState(){
+  const sets=[],done=[];let i=0;
+  slotsFor(S.day).forEach((sl,e)=>{
+    const id=exFor(sl),all=(S.cur[id]||[]).filter(x=>x.k!=="d");
+    let n=effSets(sl)+all.filter(x=>x.add).length;
+    all.forEach((x,k)=>{if(x.done)n=Math.max(n,k+1);});
+    for(let k=0;k<n;k++,i++){
+      const x=all[k];if(!x||!x.done)continue;
+      const w=parseFloat(x.w)||0;
+      done.push({id:id+":"+k,i,e,t:w>0?String(+w.toFixed(1)):"",lb:unit()==="kg"?w*2.20462:w});
     }
+    sets.push(n);
   });
-  const was=window.RakkFX?[...host.children].map(e=>e.classList.contains("on")):null;
-  host.innerHTML=html;
-  if(window.RakkFX)RakkFX.plates(host,was);
-  const lc=document.getElementById("load-count");
-  if(lc)lc.textContent=`${done} of ${total} sets`;
+  return{day:days()[S.day].name,key:S.date+"|"+unit(),sets,done};
+}
+function paintLoad(){
+  const st=barState(),total=st.sets.reduce((a,b)=>a+b,0);
+  const host=document.getElementById("sb-art");
+  if(host&&window.RakkBar){
+    sessArt=sessArt||RakkBar.bar(host);
+    sessArt.paint(barStyle(),st,!!(window.RakkFX&&RakkFX.on()));
+  }
+  document.getElementById("load-count").textContent=`${st.done.length} of ${total} sets`;
 }
 function paintSessClock(){
   const el=document.getElementById("sess-clock");
@@ -4585,17 +4579,10 @@ function paintSessClock(){
         sub=document.getElementById("sb-sub"),
         btn=document.getElementById("sb-start");
   bar.classList.toggle("live",!!st);
-  if(st){
-    clock.textContent=fmtDur((Date.now()-st)/1000);
-    title.textContent="Session running";
-    sub.textContent="Started "+new Date(st).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
-    btn.style.display="none";
-  }else{
-    clock.textContent="0:00";
-    title.textContent="Not started";
-    sub.textContent="Starts with your first set";
-    btn.style.display="";
-  }
+  title.textContent=days()[S.day].name;
+  clock.textContent=st?fmtDur((Date.now()-st)/1000):"0:00";
+  sub.textContent=st?"Started "+new Date(st).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"Starts with your first set";
+  btn.style.display=st?"none":"";
 }
 let sessClockId=null;
 function startSessClockLoop(){
@@ -4667,7 +4654,7 @@ function requestNotifyPermission(){
    Only works from the home-screen app (iOS 16.4+) with notifications allowed.
    While Rakk is on screen near the end, the push is cancelled so the beep
    alone marks it; leaving the app schedules it again. */
-const RAKK_BUILD=27;
+const RAKK_BUILD=28;
 const PUSH_URL="https://hmbqsfjmelpdzyiwmful.supabase.co/functions/v1/rest-alert";
 const RP={reg:null,key:null,sub:null,set:false};
 function b64uBytes(str){const b=atob(str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4));
@@ -6418,6 +6405,9 @@ function openSettings(){
       <div class="toggle-row"><div class="tt"><b>Deload week</b><span>${deloadOn()?"On until "+esc(D.meta.deload_until)+".":"Half the sets and easier efforts for 7 days."}</span></div>
         <button class="btn sm ghost" id="s-deload">${deloadOn(todayKey())?"End":"Start"}</button></div>
     </div>
+    ${window.RakkBar?`<div class="set-group"><h5>Session bar</h5>
+      <div class="opt-list" role="group" aria-label="Session bar">${RakkBar.list.map(b=>`<button class="opt sb-pick" data-bar="${b.id}" aria-pressed="${b.id===barStyle()}">
+        <span class="sb-thumb"></span><span><span class="on">${b.name}</span><span class="oc" style="display:block">${b.desc}</span></span></button>`).join("")}</div></div>`:""}
     <div class="set-group"><h5>Apple Watch</h5>
       <div class="toggle-row"><div class="tt"><b>Heart rate and calories</b><span>Bring them in from Apple Health with a personal Shortcut.</span></div>
         <button class="btn sm ghost" id="s-hr">Set up</button></div></div>
@@ -6430,7 +6420,7 @@ function openSettings(){
       </div>
     </div>
     <div class="set-group"><h5>App</h5>
-      ${tog("effects","Effects","Animations as you log: plates, records, slides. Plays even with the phone's Reduce Motion on.")}
+      ${tog("effects","Effects","Animations as you log: the session bar, records, slides. Plays even with the phone's Reduce Motion on.")}
       ${tog("haptics","Vibration","A light tap when you tick a set, hit a record or switch screens. Needs iOS 18.")}
       <div class="toggle-row"><div class="tt"><b>Water tracker</b><span>Glasses on the Food page.</span></div>
         <button class="sw" id="s-water" aria-pressed="${D.log.prefs.water!==false}" aria-label="Water tracker"></button></div>
@@ -6453,6 +6443,20 @@ function openSettings(){
     if(k==="haptics"&&next&&window.RakkFX)RakkFX.tap("light");
     b.setAttribute("aria-pressed",next);persistConfig();render();});
 
+  /* small previews, drawn just after the sheet opens. Tapping one picks it and plays a set. */
+  const demo=n=>{const sets=[4,4,3,3,3,3],w=[60,140,45,90,25,50],done=[];let i=0;
+    sets.forEach((c,e)=>{for(let k=0;k<c;k++,i++)if(i<n)done.push({id:e+":"+k,i,e,t:String(w[e]),lb:w[e]});});
+    return{day:days()[S.day].name,sets,done};};
+  box.querySelectorAll("[data-bar]").forEach((b,n)=>{
+    const art=RakkBar.bar(b.querySelector(".sb-thumb"),1.2);
+    setTimeout(()=>{if(b.isConnected)art.paint(b.dataset.bar,demo(12),false);},320+n*40);
+    b.onclick=()=>{
+      D.meta.session_bar=b.dataset.bar;D.meta.updated_at=now();persistConfig();
+      box.querySelectorAll("[data-bar]").forEach(x=>x.setAttribute("aria-pressed",x===b));
+      if(window.RakkFX)RakkFX.tap("light");
+      art.paint(b.dataset.bar,demo(12),false);art.paint(b.dataset.bar,demo(13),!!(window.RakkFX&&RakkFX.on()));
+      paintLoad();};
+  });
   document.getElementById("u-lb").onclick=()=>switchUnit("lb");
   document.getElementById("u-kg").onclick=()=>switchUnit("kg");syncUnitUI();
   document.getElementById("s-deload").onclick=()=>{deloadOn(todayKey())?endDeload():startDeload();closeSheet();};
