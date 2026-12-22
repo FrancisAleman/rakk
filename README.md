@@ -24,7 +24,9 @@ Settings, tap **Import**, and choose the file or paste it.
 - Rest alerts on the lock screen and Apple Watch even while the app is closed (open from the home-screen icon and allow notifications; see supabase/README.md)
 - Pinned notes per exercise (seat height, pin, grip)
 - Food log: breakfast, lunch, dinner and snack sections, offline search of 8,387 USDA foods with everyday names first, brand search online, barcode scanning, quick add, saved meals, repeat a meal, copy yesterday
-- Protein left ideas from foods you log often, and a weekly card with average calories, protein and a protein streak
+- Type or dictate a whole meal ("2 eggs, toast with butter, coffee") and it splits into foods with real portions
+- Favorites, recipes you log by the bowl, planning ahead with tick-off, a grocery list, water, and What fits ideas for the next meal
+- More calories on lift days and fewer on rest days with the same weekly total, protein per meal, and a weekly report
 - Cardio and steps, with weekly minutes against a 150 minute goal
 - Apple Watch heart rate and calories through an iOS Shortcut
 - Calorie and macro targets that calibrate from your weigh-ins and your food log
